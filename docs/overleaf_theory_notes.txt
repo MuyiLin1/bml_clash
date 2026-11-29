@@ -1,0 +1,1171 @@
+% ==================================================================
+%  PEDAGOGICAL MATHEMATICS NOTES TEMPLATE
+%
+%  Write short, self-contained notes focused on essential prerequisites,
+%  not an exhaustive treatment of the paper. Replace orange prompts.
+%  Explain why definitions and constructions are natural, what they solve,
+%  and what fails without them. Separate intuition from rigorous claims.
+%  Prefer small worked examples and occasional short exercises.
+%  Keep key arguments in the main text; use \note{...} for brief side
+%  observations/calculations and aside environments for helpful detail.
+%  Avoid repetition, excessive length, and boxed equations.
+%  Write a plain-language abstract. Place references before appendices;
+%  cite with \cite{key} and link URLs with \href or \url.
+%  Compile twice to resolve references.
+%
+%  Available: \note, \fig, defn, examp, factbox, exercise, checkpoint,
+%  keyidea, recap, aside, derivation (with \reason).
+% ==================================================================
+
+\documentclass[11pt]{article}
+
+% ------------------------------------------------------------------
+% Core packages: maths, colour, figures, lists, links.
+% ------------------------------------------------------------------
+\usepackage{amsmath,amssymb,amsthm,mathrsfs}
+\usepackage{mathtools}
+\usepackage{array}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{calc,arrows.meta,decorations.pathmorphing}
+\usepackage{enumitem}
+% hyperref makes \cite, \ref, and \eqref clickable and defines \href and \url.
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=NavyBlue,urlcolor=NavyBlue,citecolor=NavyBlue}
+
+% ------------------------------------------------------------------
+% Wide right margin with a comment command, so the reader can annotate.
+% \note{...} drops a small note in the margin next to the current line.
+% (Change a4paper to letterpaper if you print in the US.)
+% ------------------------------------------------------------------
+\usepackage[
+  a4paper,
+  left=22mm,
+  right=62mm,
+  top=22mm,
+  bottom=24mm,
+  marginparwidth=52mm,
+  marginparsep=6mm
+]{geometry}
+\usepackage{marginnote}
+\renewcommand*{\marginfont}{\footnotesize\itshape\color{RoyalBlue}}
+\usepackage{marginfix}
+\newcommand{\note}[1]{%
+  \marginpar{\raggedright\footnotesize\itshape\color{RoyalBlue}%
+    \rule{\marginparwidth}{0.4pt}\\[-3pt]#1\par}}
+
+% ------------------------------------------------------------------
+% Notation macros. Put EVERY symbol you use more than twice here, so
+% that changing notation later is a one-line edit. Delete the ones you
+% do not need and add your own.
+% ------------------------------------------------------------------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+% \DeclareMathOperator{\Area}{Area}   % example: an upright operator name
+\newcommand{\E}{\mathbb{E}}                 % expectation
+\newcommand{\Prob}{\mathbb{P}}              % probability
+\newcommand{\KL}{\mathrm{KL}}               % Kullback--Leibler divergence
+\newcommand{\dt}{\Delta t}                  % simulator tick, 0.05 s
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+% ------------------------------------------------------------------
+% Shared TikZ styles + a compact centred-figure helper.
+% Give each KIND of object one style and reuse it in every figure, so a
+% colour means the same thing throughout the notes.
+% ------------------------------------------------------------------
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=4pt,hypcap=false}
+\tikzset{
+  mainobj/.style   = {ForestGreen!70!black, very thick},  % the object of study
+  curveA/.style    = {NavyBlue, thick},                   % first family of curves
+  curveB/.style    = {BurntOrange, thick},                % second family of curves
+  special/.style   = {red, fill=red},                     % special points
+  plainpt/.style   = {black, fill=black},                 % ordinary points
+  ghost/.style     = {gray!60, thin},                     % background grid / guides
+  every node/.style = {font=\small}
+}
+\newcommand{\fig}[2]{%
+  \par\smallskip
+  \begin{center}#1\captionof{figure}{#2}\end{center}\par\smallskip}
+
+% ------------------------------------------------------------------
+% Boxes for definitions, examples, facts, key ideas and recaps.
+% Definitions, examples and facts share one counter (1.1, 1.2, ...),
+% so "Example 2.3" is easy to find.
+% ------------------------------------------------------------------
+\theoremstyle{definition}
+\newtheorem{keyidea}{Key idea}
+\newtheorem*{recap}{Recap}
+\newtheorem{defn}{Definition}[section]
+\newtheorem{examp}[defn]{Example}
+\newtheorem{factbox}[defn]{Fact}
+\newtheorem{exercise}[defn]{Exercise}
+\newtheorem{checkpoint}[defn]{Check your understanding}
+\newtheorem{remark}[defn]{Remark}
+
+% Step-by-step derivation: left column = grey reason, right = maths.
+\newenvironment{derivation}
+  {\par\smallskip\begin{flushleft}
+   \renewcommand{\arraystretch}{1.35}
+   \begin{tabular}{@{}r@{\quad}>{$}l<{$}@{}}}
+  {\end{tabular}\end{flushleft}\smallskip}
+\newcommand{\reason}[1]{\textcolor{gray}{\footnotesize #1}}
+
+% Purple-barred "Aside" for material a first-time reader can skip.
+\usepackage{framed}
+\newenvironment{aside}[1][]{%
+  \par\smallskip
+  \def\FrameCommand{{\color{RoyalPurple}\vrule width 2.2pt}\hspace{9pt}}%
+  \MakeFramed{\advance\hsize-\width\FrameRestore}%
+  \footnotesize
+  \noindent{\color{RoyalPurple}\textbf{Aside}%
+    \ifx\relax#1\relax\else\ \textbf{---\ #1}\fi}%
+  {\color{RoyalPurple}\itshape\ (technical; skip on first read).}\par\nobreak\smallskip
+}{\par\endMakeFramed\smallskip}
+
+% Highlighter for placeholders, so unfinished spots stand out in the PDF.
+% Once everything is filled in, you can delete this and the PDF will
+% complain (undefined command) if you missed one.
+\newcommand{\todo}[1]{{\color{Bittersweet}\textsf{#1}}}
+
+% ------------------------------------------------------------------
+% Title. A good title says the topic; the subtitle says the angle or
+% the route the notes take ("from X to Y").
+% ------------------------------------------------------------------
+\title{\textbf{Building a Clash Royale AI}\\[2pt]\large From game stats and videos to a simulator, a value function and self-play}
+\author{}
+\date{Project notes, November 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.5em}
+
+\begin{abstract}
+We want a computer player for Clash Royale that can beat top human players
+with one deck, X-Bow 3.0. The obvious route, letting a bot play millions of
+online games, is not available: the game is closed, live games are slow, and
+automated play breaks the rules. Instead we learn from data that already
+exists. Hundreds of thousands of recorded professional matches tell us
+\emph{what} good players do, and the game's own unit statistics tell us most of
+\emph{how} units move and fight. From these we build a simulator, fill in the
+physics the statistics leave out by fitting a handful of numbers to video,
+and teach a first policy by imitating professionals. The policy then improves
+by playing against itself inside the simulator, while an ``adversary'' checks
+the simulator against the real game wherever the policy relies on it most.
+Along the way we need several pieces of mathematics: least-squares fitting
+when some video frames are misleading \cite{censored}, a win-probability
+function that scores positions, a way to tell decisive plays from routine
+ones, and game theory for situations in which both players act at the same
+time. These notes explain each piece with small worked examples and record
+what has been built so far.
+\end{abstract}
+
+\tableofcontents
+
+% ==================================================================
+\section{The problem and the plan}\label{sec:plan}
+% ==================================================================
+
+Clash Royale is a real-time game for two players. Each player has a deck of
+eight cards, holds four of them at a time, and spends \emph{elixir}, which
+refills at a fixed rate, to place troops, buildings and spells on an arena of
+$18\times 32$ tiles. Troops walk toward the enemy's towers and fight whatever
+they meet. Destroying towers earns crowns; destroying the central king tower
+wins outright.\note{A regular match lasts 3 minutes, with double elixir in the
+last minute, followed by overtime if the crowns are tied.}
+
+\subsection{Why data is the bottleneck}
+Game-playing AIs such as AlphaGo \cite{silver2016} and AlphaStar
+\cite{vinyals2019} improved by playing enormous numbers of games. For Go the
+rules are a few lines of code; for StarCraft the developer supplied a research
+interface. Clash Royale offers neither: a bot logging in to play can manage
+only a few hundred games a day, and doing so violates the game's terms.
+
+Existing hobby projects got around this by learning from recordings of
+human games rather than from their own play. The most successful one we
+found, ClashAI \cite{clashai}, re-ran about 14{,}800 professional replays
+inside the real game engine to recover the full board state every few ticks,
+producing 3.5 million training examples. It then copied the professionals'
+choices and fine-tuned by reinforcement learning in a re-implementation of
+the game.\note{ClashAI's own results file shows Ranked win rates of 48.1\%,
+32.7\%, 34.7\% and 42.7\% for its later models, so its strength is easy to
+overstate.}
+
+Several videos have since reported that an AI-controlled account reached
+number one on the global ladder \cite{yt-takeover,yt-smoking,yt-number1}.
+We have not been able to confirm whether that account runs ClashAI's code or
+another bot.\note{The Short \cite{yt-number1} shows a Hall of Fame screenshot
+with the top account named ``Clasher''; the ClashAI accounts we checked sat at
+\#10 and \#12.}
+
+\begin{keyidea}[Two kinds of data, two jobs]
+Recorded matches tell us \emph{which} decisions good players make; they are
+the raw material for imitation. Game statistics and video tell us \emph{what
+happens} after a decision; they are the raw material for a simulator. A
+simulator turns a few hundred real observations into millions of practice
+games, which is what imitation alone cannot provide.
+\end{keyidea}
+
+\subsection{The plan in one picture}
+Figure~\ref{fig:loop} summarises the project. Each box is the subject of one
+or two later sections.
+
+\fig{%
+\begin{tikzpicture}[
+  box/.style={draw=black!60, rounded corners=3pt, minimum width=27mm,
+              minimum height=10mm, align=center, font=\small},
+  hot/.style={box, draw=NavyBlue, very thick, fill=NavyBlue!8},
+  >={Stealth[length=2.2mm]}]
+  \node[box] (data) at (0,0)    {Videos and\\pro replays};
+  \node[box] (sim)  at (3.4,0)  {Simulator and\\imitation policy};
+  \node[box] (self) at (6.8,0)  {Self-play\\in the simulator};
+  \node[hot] (adv)  at (6.8,-2) {Adversary picks\\real-game tests};
+  \node[box] (real) at (3.4,-2) {Compare with\\the real game};
+  \draw[->] (data) -- (sim);
+  \draw[->] (sim) -- (self);
+  \draw[->] (self) -- (adv);
+  \draw[->] (adv) -- (real);
+  \draw[->] (real) -- node[left, font=\footnotesize, text=gray] {refit} (sim);
+\end{tikzpicture}}
+{The training loop. Real-game tests are expensive, so the adversary spends
+them where the policy depends most on an unverified part of the simulator.\label{fig:loop}}
+
+\begin{recap}
+We cannot play millions of real games, so we learn decisions from recorded
+matches and consequences from a simulator, and we keep the simulator honest
+with a small number of targeted real-game tests.
+\end{recap}
+
+% ==================================================================
+\section{The arena as a simulator}\label{sec:sim}
+% ==================================================================
+
+A simulator is a rule that turns the state of the arena at one instant into
+the state a moment later. We start with the parts the game files give us.
+
+\subsection{Units as blocks with parameters}
+The game files, collected by RoyaleAPI \cite{crapi}, list for every unit its
+hitpoints and damage at each level, the time between hits, a walking speed,
+an attack range, a sight range, a collision radius and a mass. Distances are
+stored in thousandths of a tile and speeds in units of $1/60$ tile per second,
+so a Knight's stored speed of $60$ means one tile per second and a Hog Rider's
+$120$ means two.\note{Conversions used in \texttt{clashsim}: distance $/1000$,
+speed $/60$, times $/1000$. The data were last updated in October 2023.}
+
+\begin{defn}[Unit state]\label{def:unit}
+A unit is described by its team, position $p\in\R^2$ (in tiles), hitpoints
+$h$, and fixed parameters: speed $v$, attack range $R$, sight range $S$,
+collision radius $r$, mass $m$ and hit interval $\tau$. A \emph{tick} advances
+time by $\dt=0.05$\,s.
+\end{defn}
+
+In one tick a walking unit moves a distance $v\,\dt$ toward its current
+waypoint $w$:
+\begin{equation}\label{eq:step}
+p \;\leftarrow\; p + v\,\dt\,\frac{w-p}{\lVert w-p\rVert}.
+\end{equation}
+The waypoint is the target itself, unless the unit must first cross the river
+by a bridge. A unit \emph{notices} enemies within its sight range and
+\emph{attacks} one once it is within attack range, measured between the edges
+of the two collision circles:
+\begin{equation}\label{eq:inrange}
+\lVert p_a-p_b\rVert - r_a - r_b \;\le\; R_a .
+\end{equation}
+
+\begin{examp}[Why X-Bow works]\label{ex:xbow}
+Place an X-Bow ($R=11.5$, $r=0.6$) at $(3.5,13)$, just behind your bridge. The
+enemy princess tower on that lane is centred at $(3.5,25.5)$ with a $3\times3$
+footprint, which we treat as $r=1.5$. The edge-to-edge gap is
+\[
+12.5-0.6-1.5 = 10.4 \le 11.5,
+\]
+so the X-Bow can hit the tower. The tower's own range is $R=7.5$, and
+$10.4>7.5$, so the tower cannot shoot back (Figure~\ref{fig:xbow}). The whole
+deck exists to protect this one building while it does its work.
+\end{examp}
+
+\fig{%
+\begin{tikzpicture}[x=2.1mm,y=2.1mm]
+  \begin{scope}
+    \clip (0,0) rectangle (18,32);
+    \fill[ghost, fill=gray!8] (0,0) rectangle (18,32);
+    \fill[NavyBlue!15] (0,15) rectangle (18,17);
+    \fill[brown!40] (2.5,15) rectangle (4.5,17);
+    \fill[brown!40] (13.5,15) rectangle (15.5,17);
+    \draw[curveA, fill=NavyBlue, fill opacity=0.06] (3.5,13) circle (12.1);
+    \draw[curveB, dashed] (3.5,25.5) circle (9.0);
+  \end{scope}
+  \draw[ghost] (0,0) rectangle (18,32);
+  \foreach \x in {3.5,14.5}{
+    \draw[black, fill=white] (\x-1.5,5) rectangle (\x+1.5,8);
+    \draw[black, fill=white] (\x-1.5,24) rectangle (\x+1.5,27);}
+  \draw[black, fill=white] (7,1) rectangle (11,5);
+  \draw[black, fill=white] (7,27) rectangle (11,31);
+  \fill[mainobj] (3.5,13) circle (0.6);
+  \draw[ghost] (4.1,13) -- (19.5,13); \node[right, font=\footnotesize] at (19.5,13) {X-Bow};
+  \draw[ghost] (5,25.5) -- (19.5,25.5); \node[right, font=\footnotesize] at (19.5,25.5) {enemy tower};
+\end{tikzpicture}}
+{The X-Bow's reach (solid) covers the enemy tower; the tower's reach (dashed)
+stops short of the X-Bow. Radii include the collision radii, as in
+\eqref{eq:inrange}.\label{fig:xbow}}
+
+\begin{checkpoint}
+A Musketeer has $R=6$ and $r=0.5$. How close must its centre be to the centre
+of a princess tower before it can attack? Can the tower hit it first?
+\end{checkpoint}
+
+\subsection{Elixir and the opponent's hidden resources}
+Elixir is public in the sense that it can be \emph{computed}: everyone starts
+with $5$, gains one every $2.8$ seconds (twice as fast in the last minute), is
+capped at $10$, and pays a known cost for every card. If $E_k$ is the
+opponent's elixir just after their $k$-th play at time $t_k$, then
+\begin{equation}\label{eq:elixir}
+E_{k+1} = \min\!\bigl(10,\; E_k + \rho\,(t_{k+1}-t_k)\bigr) - c_{k+1},
+\qquad \rho = \tfrac{1}{2.8}\ \text{per second},
+\end{equation}
+where $c_{k+1}$ is the cost of the next card. The cap is why the minimum
+appears: elixir earned at $10$ is lost.\note{Equation \eqref{eq:elixir}
+assumes the cap is hit only just before a play. Tracking the elixir every
+tick, as the simulator does, handles the cap exactly.}
+
+\begin{examp}[Tracking elixir from a match log]\label{ex:elixir}
+In a simulated match the opponent played a Hog Rider (cost $4$) at
+$t=11.6$\,s and a Fireball (cost $4$) at $t=14.6$\,s. Before the Hog Rider
+they had $5+11.6/2.8\approx 9.14$, so $5.14$ afterwards. Three seconds later
+they had $5.14+3/2.8\approx 6.21$, and $2.21$ after the Fireball. For the next
+few seconds they cannot afford anything costing more than two elixir, which is
+exactly when an attack is safest.
+\end{examp}
+
+\subsection{The card cycle as a queue}
+A deck is eight distinct cards: four in hand, four waiting in a queue. Playing
+a card sends it to the back of the queue and brings the front card into the
+hand.
+
+\begin{factbox}[Reading the opponent's hand]\label{fact:cycle}
+Once all eight of the opponent's cards have been seen, their hand consists of
+exactly the four deck cards that are \emph{not} among their last four plays.
+\end{factbox}
+
+\noindent\textbf{Why.} The queue always holds four cards, and every played card
+joins its back. After four more plays it reaches the front again. So the last
+four cards played are precisely the queue, and the hand is everything else.
+
+\begin{exercise}[Cycle tracking]
+An X-Bow 3.0 opponent has just played, in order, Knight, Archers, Log, Ice
+Spirit. Which four cards can they hold right now? If Tesla is among them and
+you attack with a Hog Rider, what fraction of their possible replies include a
+building?
+\end{exercise}
+
+\begin{recap}
+The game files give each unit a handful of numbers, and a tick-by-tick update
+\eqref{eq:step} with a range test \eqref{eq:inrange} already produces
+recognisable play. Elixir \eqref{eq:elixir} and the cycle
+(Fact~\ref{fact:cycle}) are hidden on screen but computable from public
+events, which matters for every later section.
+\end{recap}
+
+% ==================================================================
+\section{Collisions: what the statistics do not say}\label{sec:collide}
+% ==================================================================
+
+If a Hog Rider runs into a Giant, the Hog is shoved aside and the Giant
+barely moves. The files list a mass for each unit (Hog Rider $4$, Giant $18$,
+Skeleton $1$), but not the rule that turns masses into motion. We must choose
+a rule and then measure its free numbers.
+
+\subsection{A mass-weighted push}
+Two ground units $a,b$ overlap when the distance $d$ between their centres is
+less than $r_a+r_b$. Write $o=r_a+r_b-d>0$ for the overlap and $n$ for the
+unit vector from $a$ to $b$. Our rule moves them apart along $n$:
+\begin{equation}\label{eq:push}
+p_a \leftarrow p_a - k\,o\,\frac{m_b}{m_a+m_b}\,n, \qquad
+p_b \leftarrow p_b + k\,o\,\frac{m_a}{m_a+m_b}\,n,
+\end{equation}
+where $k\in(0,1]$ is the fraction of the overlap removed per tick.
+
+\fig{%
+\begin{tikzpicture}[scale=0.9]
+  \draw[curveA, fill=NavyBlue!10] (0,0) circle (0.9);
+  \draw[curveB, fill=BurntOrange!10] (1.3,0.25) circle (0.7);
+  \node at (-0.25,0) {Giant};
+  \node at (1.55,0.3) {Hog};
+  \draw[->, thick] (1.6,0.45) -- (2.5,0.65) node[right] {large push};
+  \draw[->, thick] (-0.2,-0.05) -- (-0.45,-0.1) node[left] {small push};
+\end{tikzpicture}}
+{The overlap is shared in inverse proportion to mass, so the light Hog moves
+much further than the heavy Giant.\label{fig:push}}
+
+\begin{examp}[Hog Rider meets Giant]
+With $m_{\text{Hog}}=4$ and $m_{\text{Giant}}=18$, the Hog takes the fraction
+$18/22\approx0.82$ of each correction and the Giant $4/22\approx0.18$. If they
+overlap by $0.4$ tiles and $k=0.5$, the Hog moves $0.5\cdot0.4\cdot0.82\approx
+0.16$ tiles in one tick and the Giant about $0.04$.
+\end{examp}
+
+\begin{keyidea}[Why weight by the other unit's mass]
+The weights in \eqref{eq:push} make $m_a\,\Delta p_a + m_b\,\Delta p_b = 0$:
+the pair's centre of mass does not move. This is what a collision between
+free bodies does, so the rule cannot invent motion. If both units stand still,
+the overlap shrinks to $o(1-k)^j$ after $j$ ticks, so $k$ controls only how
+quickly a jam resolves, not where the units end up.
+\end{keyidea}
+
+\begin{checkpoint}
+Verify that $m_a\,\Delta p_a + m_b\,\Delta p_b = 0$ for the update
+\eqref{eq:push}.
+\end{checkpoint}
+
+\subsection{Knobs, not a black box}
+The rule has free choices: the value of $k$, whether to weight by mass at all,
+whether range is measured edge to edge, how long the king tower takes to wake
+up, and how projectile speeds convert to tiles per second. We call these
+\emph{knobs}.\note{Current knobs in \texttt{clashsim/rules.py}: \texttt{push},
+\texttt{mass\_weighted}, \texttt{range\_edge\_to\_edge},
+\texttt{king\_wake\_delay}, \texttt{bridge\_jitter}.} Fitting a few knobs to
+video, rather than training a neural network to predict motion, has one large
+advantage: a rule fitted on Hog-versus-Giant clips also predicts
+Hog-versus-Golem or Knight-versus-P.E.K.K.A, because the same masses and the
+same formula apply. A network trained only on the first pairing has no reason
+to get the others right.
+
+\begin{exercise}[A missing mechanic]
+Suppose that after fitting $k$ the simulator still mispredicts every clip in
+which a Hog Rider meets a building. What does that suggest about the rule
+\eqref{eq:push}, and why can no value of $k$ fix it?
+\end{exercise}
+
+% ==================================================================
+\section{Fitting the simulator to video}\label{sec:fit}
+% ==================================================================
+
+Suppose a tracker (Section~\ref{sec:see}) gives us a unit's position in every
+frame of a clip. Fitting a knob means choosing its value so that simulated
+positions match the tracked ones as closely as possible, usually in the
+least-squares sense. The surprise is that \emph{which frames} we include
+matters more than how carefully we fit.
+
+\subsection{The simplest fit: walking speed}
+Take a unit walking straight down a lane at constant speed $v$ and let $y_t$ be
+its tracked position along the lane in frame $t$, recorded every $\Delta$
+seconds:
+\begin{equation}\label{eq:walk}
+y_t = a + v\,\Delta\,t + \varepsilon_t ,
+\end{equation}
+where $a$ is the starting position and $\varepsilon_t$ is tracking error. The
+start $a$ differs from clip to clip and is of no interest; such a quantity is
+called a \emph{nuisance parameter}. The speed $v$ is shared by every clip of
+the same unit.
+
+\begin{defn}[Least-squares fit with a nuisance parameter per clip]\label{def:profile}
+Given clips $c=1,\dots,C$, each with a set $M_c$ of usable frames, choose $v$
+and starting positions $a_1,\dots,a_C$ to minimise
+\[
+\sum_{c=1}^{C}\sum_{t\in M_c}\bigl(y_{c,t}-a_c-v\Delta t\bigr)^2 .
+\]
+\end{defn}
+
+For a fixed $v$, the best $a_c$ is the average of $y_{c,t}-v\Delta t$ over
+$M_c$. Substituting it back (``profiling out'' $a_c$) leaves a problem in $v$
+alone, whose solution is
+\begin{equation}\label{eq:vhat}
+\hat v = \frac{\sum_c\sum_{t\in M_c}(t-\bar t_c)(y_{c,t}-\bar y_c)}
+              {\Delta\sum_c\sum_{t\in M_c}(t-\bar t_c)^2},
+\end{equation}
+with $\bar t_c$ and $\bar y_c$ the averages over the usable frames of clip
+$c$.\note{\eqref{eq:vhat} is the slope of an ordinary regression after
+subtracting each clip's own mean, sometimes called a ``within'' estimator.}
+
+\subsection{Frames the physics did not produce}
+Real footage is full of frames in which the unit is not walking freely: it is
+attacking, being pushed, frozen, knocked back, deploying, dying, hidden behind
+a tower, or covered by an emote. Model \eqref{eq:walk} is false on those
+frames.
+
+\begin{examp}[Half the true speed]\label{ex:bias}
+A Knight ($v=1$ tile/s) walks for 10 frames and then stops to attack. Take
+$\Delta=1$\,s, so $y_t=t$ for $t=0,\dots,9$ and $y_t=9$ for $t=10,\dots,19$.
+Using all 20 frames, \eqref{eq:vhat} gives $\hat v\approx0.46$. Using only the
+10 walking frames gives $\hat v=1$ exactly (Figure~\ref{fig:bias}). More data
+made the answer worse, because half of it came from a different process.
+\end{examp}
+
+\fig{%
+\begin{tikzpicture}[x=2.6mm,y=2.6mm]
+  \draw[ghost,->] (0,0) -- (21,0) node[right, black] {$t$};
+  \draw[ghost,->] (0,0) -- (0,13) node[above, black] {$y_t$};
+  \foreach \t in {0,...,9}{ \fill[plainpt] (\t,\t) circle (2.6pt);}
+  \foreach \t in {10,...,19}{ \fill[special] (\t,9) circle (2.6pt);}
+  \draw[curveA] (0,0) -- (12.5,12.5) node[above left, font=\footnotesize] {masked fit, slope $1$};
+  \draw[curveB] (0,2.36) -- (20,11.6) node[right, font=\footnotesize] {all frames, slope $0.46$};
+\end{tikzpicture}}
+{Walking frames (black) and frames where the Knight has stopped to attack
+(red). Fitting all frames halves the estimated speed.\label{fig:bias}}
+
+This is not a quirk of the example. A recent study of learning physics from
+video \cite{censored} proves it in general: when the fitted frames include
+ones the dynamics did not generate, the estimate converges, as the number of
+clips grows, to a wrong value rather than to the truth.
+
+\begin{factbox}[Censored frames bias the fit {\cite[Thm.~1]{censored}}]\label{fact:bias}
+If the loss is summed over every frame and the frames not produced by the
+dynamics have a nonzero expected effect $b$ on the loss's gradient at the true
+parameter $\theta_0$, then the fitted parameter converges to
+$\theta^\dagger\ne\theta_0$, with
+$\theta^\dagger-\theta_0=-\bar H^{-1}b$ for an averaged curvature $\bar H$ of the
+loss.
+\end{factbox}
+
+In their projectile game the standard fit learned gravity $6.14$ instead of
+$9.81$, mostly from frames in which the object had left the screen and the
+tracker returned a default position. Removing those frames with a mask
+computed from the pixels, and profiling out each clip's starting state as in
+Definition~\ref{def:profile}, recovered $9.798$.
+
+\begin{factbox}[When the masked fit is exact {\cite[Thm.~4]{censored}}]\label{fact:blue}
+If the predicted positions are affine in the starting state and in the
+physical parameters, the tracking errors have mean zero, and the mask depends
+only on where the object is (not on the errors), then the masked profile
+estimator is unbiased and has the smallest variance among unbiased estimators
+linear in the observations.
+\end{factbox}
+
+\noindent\textbf{Why it applies to walking.} With a known walking direction
+$u$, \eqref{eq:walk} becomes $p_t=p_0+v\Delta t\,u$, which is affine in $p_0$
+and $v$. Straight walking segments down a lane therefore fall exactly under
+Fact~\ref{fact:blue}. Curved paths, where the direction itself must be
+estimated, do not, and there we lose the guarantee.
+
+\begin{keyidea}[Fit in two stages]
+Frames that are useless for one knob can be exactly right for another. Fit
+walking speeds first, on clean straight segments. Then hold the speeds fixed
+and fit the collision knob $k$ of \eqref{eq:push} using \emph{only} the
+contact frames, which were the worst possible data for the speeds.
+\end{keyidea}
+
+\begin{exercise}[A mask from the tracker]
+List three signals a tracker could use to mark a frame as unusable for the
+speed fit. For each, say whether it depends on the tracking error itself;
+why would that break the conditions of Fact~\ref{fact:blue}?
+\end{exercise}
+
+\begin{aside}[Profiling in one step]
+For models affine in the starting state, the inner minimisation over each
+clip's start is a linear least-squares problem, so a single Gauss--Newton step
+from any starting guess lands on its exact solution
+\cite[Lemma~3]{censored}. Its gradient with respect to the physical parameters
+can then be taken with the start held fixed (the envelope theorem), so the
+outer fit is ordinary gradient descent. Appendix~\ref{app:technical} sketches
+the computation.
+\end{aside}
+
+% ==================================================================
+\section{Seeing the board}\label{sec:see}
+% ==================================================================
+
+Everything so far needs the positions of units on the arena, and later
+sections need the cards each player holds. Recorded replays list each card
+played, with its time and tile, but not where units went afterward. Video
+fills the gap, once a program can turn pixels into a list of units and tiles.
+The pipeline has four stages: map the screen to tiles, detect units, link
+detections across frames, and read the interface.
+
+\subsection{From pixels to tiles}
+The arena occupies a fixed part of the screen, drawn with a mild perspective.
+A \emph{homography}, a $3\times3$ matrix acting on homogeneous coordinates,
+maps screen points to arena points and is determined by four landmarks whose
+tile coordinates we know, such as tower centres and bridge ends.\note{With
+noisy landmarks, use more than four and fit by least squares; this is the
+direct linear transform \cite{hartley2004}.} When the perspective is negligible,
+a scale and an offset suffice.
+
+\begin{examp}[Calibrating with two towers]\label{ex:calib}
+Suppose the two blue princess towers appear at pixels $(120,1500)$ and
+$(600,1500)$. Their tile coordinates are $x=3.5$ and $x=14.5$, so one tile is
+$480/11\approx43.6$ pixels wide, and a pixel column $u$ corresponds to
+$x=3.5+(u-120)/43.6$. A unit seen at pixel column $360$ is at $x\approx9.0$,
+the middle of the arena, as it should be.
+\end{examp}
+
+\subsection{Detecting units}
+Clash Royale has a fixed set of about 120 unit types, each drawn with the
+same sprites in every match. Recognising them is therefore a \emph{closed-set}
+detection problem: for each frame, output boxes around units with a type and a
+confidence. Standard real-time detectors of the YOLO family \cite{redmon2016}
+do this well once trained on labelled frames.\note{Team is easiest to read
+from the colour of each unit's health bar: blue for one side, red for the
+other.} Labelled frames can be produced cheaply by pasting cut-out sprites
+onto empty arena backgrounds, since the program then knows exactly where it
+pasted each one.
+
+Two cases need care. Units overlap in fights, so a detector must still report
+partly hidden units; and new cards, evolutions and skins appear over time.
+A detection with unusually low confidence for every known type is a signal to
+label that frame and retrain, rather than to guess.
+
+\subsection{Linking detections across frames}
+A detector sees each frame separately. To follow a unit we must decide which
+detection in frame $t+1$ is the same unit as each detection in frame $t$.
+
+\begin{defn}[Assignment between frames]\label{def:assign}
+Given tracks $i=1,\dots,n$ with predicted positions $\hat p_i$ and detections
+$j=1,\dots,n$ at positions $q_j$, choose a one-to-one matching $\sigma$ that
+minimises $\sum_i\lVert \hat p_i-q_{\sigma(i)}\rVert$, allowing only pairs of the
+same unit type and team, and only pairs closer than the unit could travel in
+one frame.
+\end{defn}
+
+The Hungarian algorithm \cite{kuhn1955} solves this exactly. The speed limit
+comes straight from the unit statistics: a Hog Rider covers at most $2$ tiles
+per second, so about $0.07$ tiles between frames of a 30 frame-per-second
+video.
+
+\begin{examp}[Two Skeletons]
+Two Skeleton tracks are predicted at $(4,10)$ and $(5,10)$; detections arrive
+at $(4.9,10.1)$ and $(4.1,9.9)$. Matching in order costs about $0.91+0.91$, while
+swapping costs about $0.14+0.14$. The swap wins, which is the right answer: the
+detector simply listed them in the other order.
+\end{examp}
+
+A track that appears with a deployment animation is a card play: it gives the
+card, the tile and the time, exactly what \eqref{eq:elixir} and
+Fact~\ref{fact:cycle} need to follow the opponent's elixir and hand. A track
+that vanishes is a death. Frames where a track is missing, overlaps another
+track, or sits still within range of a target are exactly the frames the
+speed fit of Section~\ref{sec:fit} must mask out.
+
+\subsection{Reading the interface}
+The rest of the screen is easier because it does not move. The four cards in
+hand and the next card occupy fixed slots and can be matched against stored
+card images; the elixir bar is read by counting filled segments; the clock and
+tower hitpoints are digits in fixed places. Our own elixir and hand are thus
+read directly; the opponent's are computed.
+
+\begin{checkpoint}
+Why does the tracker need the unit's \emph{type} before matching, rather than
+matching on position alone? Think of a Skeleton walking past a Giant.
+\end{checkpoint}
+
+\begin{recap}
+A fixed map turns pixels into tiles, a detector names each unit, a matching
+step links units across frames, and fixed-position reading covers the
+interface. The output is a list of tracked units, card plays and frame masks,
+which is what both the fitting of Section~\ref{sec:fit} and the policy need.
+\end{recap}
+
+% ==================================================================
+\section{Scoring a position: the value function}\label{sec:value}
+% ==================================================================
+
+Chess engines rely on an evaluation: a single number saying who stands
+better. Clash Royale needs the same thing, both to judge moves and, in
+Section~\ref{sec:credit}, to judge which past moves mattered.
+
+\begin{defn}[Value function]\label{def:value}
+For a game state $s$, the value $V(s)$ is the probability that blue goes on to
+win from $s$, when both sides play the way the players in our data play.
+\end{defn}
+
+The state must include more than the numbers on screen: tower hitpoints, the
+clock, whether each king tower is active, both players' elixir
+\eqref{eq:elixir}, the opponent's likely hand (Fact~\ref{fact:cycle}), and
+above all the units on the board. A Golem walking toward the bridge with
+support behind it has not touched a tower yet, but it changes $V$ a great
+deal.
+
+\subsection{Learning it from replays}
+Every moment of every recorded match is a training example: the state $s$,
+labelled with the final result $z=1$ if blue won and $z=0$ otherwise. The
+replay set we plan to use has about 252{,}000 matches \cite{ilreplay}. A model
+$q_\phi(s)\in(0,1)$ with parameters $\phi$ is fitted by minimising the
+\emph{cross-entropy}
+\begin{equation}\label{eq:xent}
+L(\phi) = -\sum_{\text{examples}}\Bigl[z\log q_\phi(s)+(1-z)\log\bigl(1-q_\phi(s)\bigr)\Bigr].
+\end{equation}
+
+\noindent\textbf{Why this loss gives probabilities.} Fix a state whose true
+winning probability is $p$, and ask which prediction $q$ minimises the
+expected loss at that state.
+\begin{derivation}
+\reason{expected loss at $s$} & \ell(q) = -p\log q-(1-p)\log(1-q)\\
+\reason{derivative} & \ell'(q) = -\dfrac{p}{q}+\dfrac{1-p}{1-q}\\
+\reason{set to zero} & p(1-q) = (1-p)q\\
+\reason{solve} & q = p .
+\end{derivation}
+So the best possible model outputs the true probability, not merely a guess
+at the winner.\note{Losses with this property are called proper scoring
+rules. The squared error $(q-z)^2$ is another.}
+
+\begin{examp}[Confident and wrong costs more]
+A prediction of $q=0.8$ costs $-\log0.8\approx0.22$ if blue wins but
+$-\log0.2\approx1.61$ if blue loses. The loss punishes confident mistakes
+much more than hedged ones.
+\end{examp}
+
+\begin{exercise}[Splitting the data]
+All the states from one match share the same label $z$. Explain why the
+training and test sets must be split by \emph{match} rather than by state, and
+what would go wrong otherwise.
+\end{exercise}
+
+\subsection{Why it is harder than chess}
+Three differences matter. Effects are delayed: a Valkyrie placed now pays off
+seconds later, so scoring a move means running it forward in the simulator
+first. Both players act at once with partly hidden hands, which
+Section~\ref{sec:opponent} takes up. And waiting is a move: the model must
+value banked elixir correctly, or a bot will either play every card at once
+or sit at ten elixir.
+
+A learned $V$ also beats hand-made rewards. ClashAI found that rewarding tower
+and crown damage directly pushed its bot away from professional
+timing.\note{ClashAI's notes record that this reward shaping ``drifted the
+gate away from the pros'', the gate being its decision of when to play.}
+Because $V$ is fitted to wins, it rewards damage only when damage actually
+leads to winning.
+
+% ==================================================================
+\section{Which plays mattered}\label{sec:credit}
+% ==================================================================
+
+Imitation learning fits a policy $\pi(a\mid s)$, the probability of choosing
+action $a$ in state $s$, by minimising $-\sum_k\log\pi(a_k\mid s_k)$ over the
+recorded plays $(s_k,a_k)$. Every play counts equally. That is a problem,
+because a match contains a few decisive plays and many routine ones.
+
+\begin{examp}[A Rocket drowned out]
+At the moments when professionals fired a Rocket, ClashAI's model gave the
+Rocket probability $0.24$, more than it gave to most alternatives, yet the
+model's top choice was the Rocket only 22\% of the time \cite{clashai}. The
+model had learned that a Rocket was plausible but not that it was decisive.
+\end{examp}
+
+\subsection{Measuring importance}
+The value function supplies a measure. If play $k$ happens at time $t_k$, its
+\emph{swing} is the change in $V$ over the following few seconds $h$:
+\[
+\Delta_k = V(s_{t_k+h}) - V(s_{t_k}).
+\]
+A swing mixes the play's effect with whatever the opponent did next. The
+simulator removes that confusion with a \emph{what-if replay}: rerun the
+moment with the play changed and everything else held fixed,
+\begin{equation}\label{eq:importance}
+I_k = \E\bigl[V(s_{t_k+h})\mid a_k\bigr]-\E\bigl[V(s_{t_k+h})\mid a'\bigr],
+\end{equation}
+where $a'$ is a natural alternative and the expectations average over
+simulated continuations.
+
+\begin{examp}[Timing against the cycle]
+You play a Hog Rider while the opponent's Cannon is among their last four
+cards, so by Fact~\ref{fact:cycle} it is not in their hand. Replaying the
+same moment with the Hog held back until the Cannon is available measures how
+much of the tower damage came from the timing. Moving an Ice Spirit two tiles
+to the side usually changes $V$ by almost nothing.
+\end{examp}
+
+\subsection{Using importance}
+Weight each play's term in the imitation loss,
+\[
+L_w = -\sum_k w_k\log\pi(a_k\mid s_k),\qquad w_k = 1+\lambda\,\lvert I_k\rvert,
+\]
+so that the model works hardest on the plays that decided matches, and spend
+simulator lookahead on large decisions while small ones use the imitation
+guess. ClashAI did a hand-made version of this, giving extra weight to six
+chosen situations such as Rocket on a tower; \eqref{eq:importance} finds such
+situations automatically.
+
+A play is really three decisions: whether to play now, which card, and where.
+Writing
+\[
+\pi(a\mid s)=\pi(\text{play}\mid s)\,\pi(\text{card}\mid s,\text{play})\,
+\pi(\text{tile}\mid s,\text{card})
+\]
+splits the log-loss into three terms, each of which can be weighted
+separately. The Hog example is about \emph{when}; the Ice Spirit is about
+\emph{where}.
+
+\begin{checkpoint}
+Importance belongs to a moment, not a card. Describe a situation in which the
+exact tile of an Ice Spirit decides the outcome.
+\end{checkpoint}
+
+% ==================================================================
+\section{Predicting the opponent}\label{sec:opponent}
+% ==================================================================
+
+To score a move we must guess the reply. Assuming the opponent replies as
+well as possible is safe: if they do worse, we only gain. But in Clash Royale
+both players act at once, so ``the best reply'' to a known move is the wrong
+picture. The right one is a small game played simultaneously.
+
+\subsection{A two-by-two game}
+The opponent holds a Goblin Barrel. We can pre-place our Log where the Barrel
+would land ($P$) or wait and react ($W$); they can send the Barrel now ($B$)
+or hold it ($H$). Measure each outcome by our elixir gain, with illustrative
+numbers:
+\[
+\begin{array}{c|cc}
+ & B & H\\\hline
+P & +1 & -2\\
+W & -1 & 0
+\end{array}
+\]
+Pre-placing is great against a Barrel and wasteful otherwise; waiting loses a
+little to a Barrel and nothing otherwise.\note{The numbers are made up to
+show the method. Real ones would come from simulated exchanges.}
+
+If we must pick one action, the cautious choice is $W$, whose worst case is
+$-1$ rather than $-2$. We can do better by randomising.
+
+\begin{examp}[The balanced mix]\label{ex:mix}
+Pre-place with probability $p$. Against $B$ we expect $p-(1-p)=2p-1$; against
+$H$, $-2p$. If these differ, the opponent picks whichever hurts us more, so
+we choose $p$ to make them equal: $2p-1=-2p$ gives $p=1/4$ and an expected
+$-1/2$ whatever they do. That beats the $-1$ of always waiting. By the same
+reasoning the opponent sends the Barrel half the time.
+\end{examp}
+
+This balanced mix is a \emph{Nash equilibrium} of the small game: neither side
+can gain by changing its mix alone. ClashAI measured how often its models
+pre-placed the Log before a Barrel landed: 23.5\% and 46\% for two
+versions, against 39.1\% for professionals \cite{clashai}. No single figure
+is ``correct''; what matters is whether the frequency can be exploited.
+
+\begin{exercise}[Your own payoffs]
+Change the payoff for $(P,H)$ from $-2$ to $-1$. Find the new equilibrium
+probability of pre-placing. Should a player whose Log is cheap pre-place more
+or less often?
+\end{exercise}
+
+\subsection{Learning the mix: adversarial bandits}
+We will not know the payoffs in advance, so we must learn the mix by playing.
+A \emph{bandit} problem is a repeated choice among $K$ actions in which we see
+only the reward of the action we chose. In an \emph{adversarial} bandit the
+rewards may be set by an opponent who adapts to us.
+
+\begin{defn}[Regret]
+After $T$ rounds, the regret of a strategy is the reward of the best single
+action in hindsight minus the reward the strategy actually collected.
+\end{defn}
+
+The algorithm EXP3 \cite{auer2002} keeps a weight per action, plays each with
+probability proportional to its weight plus a little uniform exploration, and
+after each round boosts the chosen action's weight by an amount that grows
+with its reward divided by the probability of having chosen it. Its expected
+regret grows only like $\sqrt{TK\log K}$, so the average regret per round
+tends to zero.\note{Dividing by the probability makes the reward estimate
+unbiased: rarely chosen actions get large boosts on the rare occasions they
+are tried. Appendix~\ref{app:technical} gives the update.}
+
+\begin{factbox}[No-regret play finds equilibria {\cite[Ch.~7]{cesabianchi2006}}]\label{fact:noregret}
+In a two-player zero-sum game, if both players use strategies whose average
+regret tends to zero, then their average mixed strategies approach the set of
+Nash equilibria, and their average payoff approaches the game's value.
+\end{factbox}
+
+\begin{keyidea}[Two jobs for one tool]
+In self-play, two no-regret learners facing each other find the balanced mix
+of Example~\ref{ex:mix} without anyone computing it. Against a real opponent
+the same learner drifts toward whatever exploits that opponent's habits.
+Poker programs such as Libratus and Pluribus beat top professionals by playing
+close to equilibrium \cite{brown2018,brown2019}.
+\end{keyidea}
+
+Clash Royale makes this a \emph{contextual}, \emph{short-horizon} bandit with
+\emph{delayed} rewards. Contextual, because the state narrows the opponent's
+options: with cycle and elixir tracked, they have at most four cards, only
+the affordable ones, and a few sensible tiles for each. Short-horizon, because
+a match has only twenty or thirty real exchanges, too few for $\sqrt{T}$
+bounds to say much about one opponent. Delayed, because an exchange's payoff
+appears seconds later, which is where the simulator scores each pairing of
+our choice and theirs.
+
+% ==================================================================
+\section{Planning when the simulator is slightly wrong}\label{sec:margin}
+% ==================================================================
+
+A fitted simulator is never exact. The question is when its errors change our
+decisions.
+
+\begin{defn}[Margin]
+The margin of an action is the largest distance by which its true trajectory
+can be disturbed, at every frame, without changing the outcome.
+\end{defn}
+
+A Hog Rider sent straight down an empty lane has a large margin; a placement
+that pulls an enemy Hog into the king tower's range by half a tile has a small
+one.
+
+\begin{factbox}[Margins beat model errors {\cite[Thm.~8]{censored}}]\label{fact:margin}
+Let $a^\star$ be a truly best action and $\hat a$ the action that is best
+according to the model. If the model's trajectory error for each of these two
+actions is smaller than that action's margin, then $\hat a$ is also truly
+best.
+\end{factbox}
+
+\noindent The proof is a short chain: within its margin, an action's
+predicted outcome equals its true outcome, so the model's favourite scores
+at least as well as $a^\star$.
+
+\begin{examp}[A 3\% error that cost over 40\%]
+In the projectile game of \cite{censored}, a planner using gravity $9.5$
+instead of $9.81$ dropped from $1.86$ to $1.05$ blocks per shot, because good
+shots grazed the tops of towers and had tiny margins. Averaging the model's
+score over neighbouring actions,
+$\tilde J(a)=\sum_{a'}K(a,a')\hat J(a')$ with a narrow Gaussian kernel $K$,
+favoured actions whose neighbours score equally well and restored $1.79$.
+\end{examp}
+
+For Clash Royale the lesson is to prefer placements that still work if the
+physics is slightly off, and to reserve fragile, precise placements for
+situations the simulator has been checked on.
+
+% ==================================================================
+\section{Training: imitation, self-play and the adversary}\label{sec:train}
+% ==================================================================
+
+The aim is to play \emph{better} than professionals, so imitation is only the
+starting point. AlphaGo began by imitating human games and surpassed humans by
+self-play \cite{silver2016}; later versions skipped the human start
+altogether, but only because Go's rules form a perfect simulator. Ours is not
+perfect, and that shapes the plan.
+
+\subsection{A leash that loosens where the simulator is trusted}
+Starting from the imitation policy $\pi_0$, self-play improves a policy $\pi$
+by maximising its expected result in the simulator while penalising
+departures from $\pi_0$:
+\begin{equation}\label{eq:leash}
+\max_\pi\; \E_\pi[\text{win}] \;-\; \beta\,\E_s\Bigl[\KL\bigl(\pi(\cdot\mid s)\,\big\|\,\pi_0(\cdot\mid s)\bigr)\Bigr].
+\end{equation}
+The divergence $\KL$ measures how far the policy's choices in state $s$ stray
+from the professionals'.\note{ClashAI reports that a reinforcement-learning run
+with no such penalty degenerated.} The plan is to make $\beta$ depend on the
+situation: large where the simulator is unverified, small where real-game
+tests have confirmed it. Deviation is the goal; \emph{unverified} deviation is
+the risk.
+
+Training against a pool of earlier versions, rather than only the latest,
+stops self-play from going in circles, as in AlphaStar \cite{vinyals2019}.
+
+\subsection{The adversary}
+A policy trained in a simulator will find and exploit the simulator's mistakes;
+that is what optimisation does. In the projectile study, a policy trained on
+biased physics scored $1.69$ inside its model but $0.56$ in the real game
+\cite{censored}. The adversary decides which situations to test in the real
+game, looking for two kinds:
+\begin{itemize}[nosep]
+  \item situations where several equally good fits of the simulator disagree
+        about the outcome, so a real test settles the most;
+  \item situations where the policy wins far more often than professionals
+        would, which are either discoveries or bugs.
+\end{itemize}
+A wrong knob is fixed by refitting. A missing mechanic shows up differently:
+a small learned correction added to the simulator keeps growing in one kind of
+situation, which signals that a rule must be written in.
+
+\begin{exercise}[Cross-checking two models]
+Self-play says a position is winning for blue, but the value function fitted
+to professional replays says professionals from that position usually lose.
+List two explanations and a real-game test that would tell them apart.
+\end{exercise}
+
+Real tests need control of both sides, such as friendly battles between two
+accounts we own. Automating the real game is against Supercell's terms of
+service and risks bans, so this step is deferred.
+
+\begin{recap}
+Imitation gives a sensible start; self-play under a leash \eqref{eq:leash}
+improves on it; and targeted real-game tests decide where the leash may be
+loosened, because they confirm or correct the simulator where the policy
+relies on it.
+\end{recap}
+
+% ==================================================================
+\section*{Where the ideas lead}
+\addcontentsline{toc}{section}{Where the ideas lead}
+% ==================================================================
+
+The pieces fit together as follows. Game statistics give a simulator
+(Section~\ref{sec:sim}); a few knobs, fitted to carefully masked video
+(Sections~\ref{sec:collide}--\ref{sec:fit}), fill in what the statistics
+omit. A perception pipeline (Section~\ref{sec:see}) turns footage into tracks
+and card plays. Replays train an imitation policy and a value function
+(Section~\ref{sec:value}), which in turn identifies the plays worth copying
+most carefully (Section~\ref{sec:credit}). Simultaneous decisions call for
+balanced, learned mixes (Section~\ref{sec:opponent}), robust placements
+protect against simulator error (Section~\ref{sec:margin}), and self-play under
+a leash, checked by an adversary, carries the policy past imitation
+(Section~\ref{sec:train}).
+
+\subsection*{What has been built}
+\begin{itemize}[nosep]
+  \item An interactive \emph{arena test bench} in the browser: 90 cards as
+        blocks with their statistics, adjustable push knobs, path drawing and
+        the real deployment rules.
+  \item \texttt{clashsim}, a Python simulator with elixir at single, double
+        and triple rates, the hand and cycle, deployment rules, targeting,
+        mass-weighted collisions, and the X-Bow 3.0 mechanics (Fireball, The
+        Log, Ice Spirit's freeze, Tesla hiding, the X-Bow's long deployment
+        and range), king activation, crowns, overtime and the tiebreak. Thirteen
+        tests check one mechanic each, and a four-minute match runs in about
+        $0.3$\,s. A recorder and a replay viewer show matches.
+\end{itemize}
+
+\subsection*{To check against the current game}
+\begin{itemize}[nosep]
+  \item How projectile speeds convert: with the walking-speed conversion, a
+        Fireball takes about $2.3$\,s from king tower to enemy princess tower.
+  \item Tower hitpoints, which come from 2023 data.
+  \item Overtime length, when triple elixir starts, how deep a pocket reaches
+        after a tower falls, and the king tower's start-up delay.
+\end{itemize}
+
+\subsection*{Next steps}
+\begin{enumerate}[nosep]
+  \item Load the replay set \cite{ilreplay}, keep X-Bow 3.0 matches, replay
+        their card plays in \texttt{clashsim}, and compare simulated tower
+        damage and results with the recorded ones. This yields both imitation
+        data and a first measure of the simulator's accuracy.
+  \item Train the imitation policy and the value function.
+  \item Build the detector and tracker; fit the knobs with masked fits.
+  \item Self-play with a pool of past versions and the leash \eqref{eq:leash}.
+  \item Run the game on a Mac, likely in an Android emulator, for
+        real-game tests.
+\end{enumerate}
+What remains beyond these notes is the hardest question: how close to perfect
+play a policy can get when the game is far too large to search exhaustively.
+
+% BIBLIOGRAPHY: kept before \appendix.
+\begin{thebibliography}{99}
+
+\bibitem{censored}
+Anonymous.
+\newblock Censored frames bias physics learned from video: profile estimation
+  and planning with the learned model.
+\newblock Manuscript under review at AISTATS 2027.
+
+\bibitem{clashai}
+ClashAI: a deep-learning model that learns to play Clash Royale.
+\newblock GitHub repository, \url{https://github.com/vegetableleaf/ClashAI}.
+
+\bibitem{yt-takeover}
+AI Just Took Over Clash Royale.
+\newblock YouTube video, \url{https://www.youtube.com/watch?v=Rykq2nydABw}.
+
+\bibitem{yt-smoking}
+AI is SMOKING Top Players.
+\newblock YouTube video, \url{https://www.youtube.com/watch?v=_oBz4gF-gjI}.
+
+\bibitem{yt-number1}
+Dirkyy\_CR.
+\newblock \#1 Global Player is actually an AI.
+\newblock YouTube Short, \url{https://www.youtube.com/shorts/mhuVpWvM-lI}.
+
+\bibitem{ilreplay}
+VanguardX101.
+\newblock IL\_Replay: anonymised Clash Royale battle replays.
+\newblock Hugging Face dataset,
+  \url{https://huggingface.co/datasets/VanguardX101/IL_Replay}.
+
+\bibitem{crapi}
+RoyaleAPI.
+\newblock cr-api-data: Clash Royale card and unit statistics.
+\newblock GitHub repository, \url{https://github.com/RoyaleAPI/cr-api-data}.
+
+\bibitem{silver2016}
+D.~Silver et al.
+\newblock Mastering the game of Go with deep neural networks and tree search.
+\newblock \emph{Nature} 529:484--489, 2016.
+\newblock \href{https://doi.org/10.1038/nature16961}{doi:10.1038/nature16961}.
+
+\bibitem{vinyals2019}
+O.~Vinyals et al.
+\newblock Grandmaster level in StarCraft II using multi-agent reinforcement
+  learning.
+\newblock \emph{Nature} 575:350--354, 2019.
+\newblock \href{https://doi.org/10.1038/s41586-019-1724-z}{doi:10.1038/s41586-019-1724-z}.
+
+\bibitem{brown2018}
+N.~Brown and T.~Sandholm.
+\newblock Superhuman AI for heads-up no-limit poker: Libratus beats top
+  professionals.
+\newblock \emph{Science} 359:418--424, 2018.
+\newblock \href{https://doi.org/10.1126/science.aao1733}{doi:10.1126/science.aao1733}.
+
+\bibitem{brown2019}
+N.~Brown and T.~Sandholm.
+\newblock Superhuman AI for multiplayer poker.
+\newblock \emph{Science} 365:885--890, 2019.
+\newblock \href{https://doi.org/10.1126/science.aay2400}{doi:10.1126/science.aay2400}.
+
+\bibitem{auer2002}
+P.~Auer, N.~Cesa-Bianchi, Y.~Freund and R.~E. Schapire.
+\newblock The nonstochastic multiarmed bandit problem.
+\newblock \emph{SIAM Journal on Computing} 32(1):48--77, 2002.
+\newblock \href{https://doi.org/10.1137/S0097539701398375}{doi:10.1137/S0097539701398375}.
+
+\bibitem{cesabianchi2006}
+N.~Cesa-Bianchi and G.~Lugosi.
+\newblock \emph{Prediction, Learning, and Games}.
+\newblock Cambridge University Press, 2006.
+
+\bibitem{kuhn1955}
+H.~W. Kuhn.
+\newblock The Hungarian method for the assignment problem.
+\newblock \emph{Naval Research Logistics Quarterly} 2:83--97, 1955.
+\newblock \href{https://doi.org/10.1002/nav.3800020109}{doi:10.1002/nav.3800020109}.
+
+\bibitem{redmon2016}
+J.~Redmon, S.~Divvala, R.~Girshick and A.~Farhadi.
+\newblock You only look once: unified, real-time object detection.
+\newblock In \emph{CVPR}, 2016.
+\newblock \url{https://arxiv.org/abs/1506.02640}.
+
+\bibitem{hartley2004}
+R.~Hartley and A.~Zisserman.
+\newblock \emph{Multiple View Geometry in Computer Vision}, 2nd edition.
+\newblock Cambridge University Press, 2004.
+
+\end{thebibliography}
+
+\appendix
+\section{Optional technical details}\label{app:technical}
+
+\begin{aside}[Profiling the starting state in one step]
+Collect a clip's usable predictions as $\hat y(s,\theta)=A s+b(\theta)$, where
+$s$ is the clip's starting state and $\theta$ the knobs. For fixed $\theta$,
+minimising $\lVert y-As-b(\theta)\rVert^2$ over $s$ is linear least squares
+with solution $s^\star(\theta)=(A^\top A)^{-1}A^\top\bigl(y-b(\theta)\bigr)$,
+which one Gauss--Newton step reaches from any starting guess. Because $s^\star$
+minimises the inner loss, the gradient of the profiled loss
+$P(\theta)=\lVert y-As^\star(\theta)-b(\theta)\rVert^2$ equals the partial
+gradient with $s$ held at $s^\star(\theta)$, so automatic differentiation can
+treat $s^\star$ as a constant. This is how the masked fits of
+Section~\ref{sec:fit} are computed in practice \cite{censored}.
+\end{aside}
+
+\begin{aside}[The EXP3 update]
+Fix an exploration rate $\gamma\in(0,1]$ and start with weights $w_i=1$ for
+the $K$ actions. Each round, play action $i$ with probability
+\[
+p_i = (1-\gamma)\frac{w_i}{\sum_j w_j}+\frac{\gamma}{K},
+\]
+observe the reward $x\in[0,1]$ of the action $I$ actually played, form the
+estimate $\hat x_I=x/p_I$ (and $\hat x_i=0$ for the others), and update
+$w_I\leftarrow w_I\exp(\gamma\hat x_I/K)$. The division by $p_I$ makes each
+$\hat x_i$ an unbiased estimate of action $i$'s reward \cite{auer2002}.
+\end{aside}
+
+\begin{aside}[Fitting the screen-to-arena map]
+Write a screen point as $(u,v,1)$ and an arena point as $(x,y,1)$, both in
+homogeneous coordinates. A homography $H$ satisfies
+$(x,y,1)^\top\propto H(u,v,1)^\top$. Each landmark gives two linear equations in
+the nine entries of $H$; four landmarks in general position determine $H$ up
+to scale, and more are combined by least squares using the singular value
+decomposition \cite{hartley2004}.
+\end{aside}
+
+\end{document}

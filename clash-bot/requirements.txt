@@ -1,0 +1,7 @@
+# Data pipeline (CPU). The simulator itself (clashsim/) needs only the standard library.
+polars>=1.0
+pyarrow>=15
+huggingface_hub>=0.23
+pytest>=8
+# Added when we start the value function / imitation step (GPU):
+# torch

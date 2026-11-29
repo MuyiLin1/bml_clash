@@ -1,0 +1,698 @@
+WEBVTT
+
+1
+00:00:01.630 --> 00:00:04.209
+WILLIAM CHANG: So I guess, as you guys know,
+
+2
+00:00:05.240 --> 00:00:11.770
+WILLIAM CHANG: I, you know, I've been very interested, obviously, in the intersection of, you know, AI, and I fucking love playing Clash.
+
+3
+00:00:11.770 --> 00:00:33.340
+WILLIAM CHANG: A little bit of context, I guess. Do I… you want my AI background, or do you want my Clash background? Well, I guess I'll talk… I guess you guys probably know my AI background. I'll talk about my Clash background, so… Obviously, I started playing the game, I think, since I was, like, a sophomore, and then, around, like, 2 years ago, I got in contact with a YouTuber, named Nate, NateCR, and then he got me in touch with Aragon. Yes, these people coach me.
+
+4
+00:00:33.340 --> 00:00:36.539
+WILLIAM CHANG: Yes, I pay for Clash Route coaching. No, I'm not good at the game.
+
+5
+00:00:36.540 --> 00:00:45.259
+WILLIAM CHANG: Yes, I have too much money. No, you cannot judge me. Okay, so, like, this Nate's Rocket, this is him. This is his second channel. I think his main channel… this one. This is his main channel.
+
+6
+00:00:45.260 --> 00:01:00.079
+WILLIAM CHANG: $80,000. And then, obviously, my… the big one, Aragon CR, he is, this guy. And I… I also, like, make, like, Clash Rail songs, too, so I made one for him, which I think, he gave a shout-out for. This is not really about the music, but I did make one.
+
+7
+00:01:00.080 --> 00:01:04.909
+WILLIAM CHANG: I think it was, not this one. This one?
+
+8
+00:01:05.560 --> 00:01:25.380
+WILLIAM CHANG: Under posts? Yeah, this was him. This was, like, a while ago. So, yeah, this was, but, yeah, so, and actually, Aragon is in the channel, he is in the BrunML. He did do a project for a little bit, his paper didn't see, his, he didn't see his to, publication, but he is still in the channel. He has the Bruno ML tag on his name.
+
+9
+00:01:25.460 --> 00:01:30.569
+WILLIAM CHANG: So, yeah. I guess, I'm in this, like, Royal Academy thing.
+
+10
+00:01:30.740 --> 00:01:36.280
+WILLIAM CHANG: But you can see he has the tag, the roommel tag, representing. Some of you don't even have the roommel tag on your own thing.
+
+11
+00:01:36.520 --> 00:01:45.030
+WILLIAM CHANG: Bastards. Anyways, so, anyways, so that's a bit beside the point, though. Let's go back to the, let's go back to the, to the thing. So…
+
+12
+00:01:45.200 --> 00:02:10.190
+WILLIAM CHANG: I guess… so I have a pretty good visualization of how this pipeline is going to work. There's just some steps where, like, for example, you'll have to, like, upload some code or some shit onto, like, my PC and stuff, and I don't really have time for that, just because I'm kind of busy trying to deal with my, thesis stuff and stuff like that. But, like, conceptually, I actually have some pretty, decently good ideas that I did sort of try to get Claude to write up in a notes document.
+
+13
+00:02:10.190 --> 00:02:13.430
+WILLIAM CHANG: I can also just show you my conversation with Clash.
+
+14
+00:02:13.430 --> 00:02:38.280
+WILLIAM CHANG: So, with chat, sorry, about Clash. So, I guess, like, the first things first is, for those of you that don't know, the way that these AIs learn this game is through this thing called self-play. So, I think I've shown this self-play simulation to some of you, but this is, a thing that I claw-coded, which basically is a bot's trying to learn how to… what the values are, like, the piece values are, by literally just playing against itself.
+
+15
+00:02:38.280 --> 00:02:42.780
+WILLIAM CHANG: And, I mean, the reason why self-play works so well for a bot is because,
+
+16
+00:02:42.950 --> 00:03:07.519
+WILLIAM CHANG: you know, you, it could play a shit ton of games, right? So as you can see here, it's like 14 games a second. In about, about, like, an hour, it could play more games than, like, probably the top 100 grandmasters, like, combined, right? Like, it could just play so many games. And the reason why Stockfish is so good at chess is because it just has played so many more games than you, right? That really is all there is to it. And essentially, all it does is that it assigns an evaluation
+
+17
+00:03:07.520 --> 00:03:31.110
+WILLIAM CHANG: to each position. You can think of, like, an evaluation… you could probably think of each position as a vector, almost, and, like, this vector representation kind of represents, like, the quality of those positions. And, I don't really know the exact details of how we want to represent the pieces that we're looking at, right? But essentially, that's all there is. So, in order for the self-play to work, and we talked about self-play a bit for robotics as well, but robotics is actually much harder than a game.
+
+18
+00:03:31.110 --> 00:03:36.859
+WILLIAM CHANG: The reason that robotics is so much harder is because real world is much more difficult to simulate. As you can see.
+
+19
+00:03:37.360 --> 00:04:02.220
+WILLIAM CHANG: you know, in a game of chess, the rules are super simple, right? It's just 16 pieces each side, and then they just have a very finite set of rules, and you can also see that the amount of options is not that much. For example, in this case, the king is in check, so you kind of have to move the king. I think you've got, like, 6 places you can move it, right? You can't move it left or right, because it's in check from the rook, so you can move it, like, to the 3 places above it and the 3 places below.
+
+20
+00:04:02.220 --> 00:04:27.170
+WILLIAM CHANG: six moves. Obviously, in a different case, for example, okay, this one has a lot more options. I think the white, white just moved, like, you know, the horsey's got, like, here, horsey's got, like, here, horsey's got, like, here, right? There's a lot more moves per round, but in a game like of Clash, right, there is a board, right, and each of the… there's… you can put the pieces in any of those places, and also, it's not sequential, right? So it's not like I go, then he goes, and I go, then he goes, right? It's a live game, so when you have Elixir, you can go
+
+21
+00:04:27.170 --> 00:04:52.149
+WILLIAM CHANG: any time. And that's why there's a concept of, like, predictions, right? You don't really talk about predictions for chess, right? Because you don't try to play a move before they play it, right? In class, you can do that. Like, right when you know they're about to drop the card, you time it so that you, you know, you kind of screw them over. And this actually makes the whole, like, Nash Equilibrium dynamics actually a lot more interesting, right? For example, a prediction can be good if they play the thing that you think they're going to play, but then if they don't
+
+22
+00:04:52.150 --> 00:05:17.129
+WILLIAM CHANG: play it, you ended up just wasting an elixir. For example, you predict a princess down the middle, and you throw a log to predict that princess. They don't play the princess, you just wasted two elixir and a log, right? So, there's, like, this is a bit more difficult. So, positionally, each move is sort of dependent not just on… like, of course, it always depends on what your opponent does, but there is a stochastic aspect to this game that doesn't actually really exist
+
+23
+00:05:17.130 --> 00:05:27.389
+WILLIAM CHANG: in chess, right? Chess is a deterministic game. You go, and then that position has an evaluation. If both players play optimally, you can quantify how good that position is, right?
+
+24
+00:05:27.470 --> 00:05:40.749
+WILLIAM CHANG: The fact that chess isn't solved, you'll know when chess is solved, because the evaluation bar will be binary the day that chess is solved, right? It'll be either 0, or 1, or 50-50. If it's a drawn position, it'd be 50-50.
+
+25
+00:05:40.750 --> 00:05:59.680
+WILLIAM CHANG: And then if it's, you know, winning position, it would be 1. If it's… if it's losing position, it would be 0. Right? Right now, the reason why chess evaluations have, like, spectrums to them is because it's not a solved game, right? They don't actually… it's just assigning, like, probabilities to this. But anyways, one of the reasons why I kind of gave up on doing this thing last year, A, I got busy, but B,
+
+26
+00:06:00.300 --> 00:06:01.350
+WILLIAM CHANG: I
+
+27
+00:06:01.770 --> 00:06:15.700
+WILLIAM CHANG: I was watching a video which was about a game that was… a driving game, right? How AI beat TrackMania? How AI beat TrackMania? And I was really inspired by this, and this made me wanting to do the same thing for… for… for…
+
+28
+00:06:15.700 --> 00:06:35.010
+WILLIAM CHANG: For chess. So for Clash. But Trek Media, I believe, is an open source game, right? But Clash was not. So… so I was, like, not sure how you would go about doing such a thing. But then somebody did it, and then I start to think, okay, then it must be possible, right? If this Chinese person could train a bot… I know it's early season, but if a Chinese person could train a bot to, you know, beat
+
+29
+00:06:35.010 --> 00:06:41.449
+WILLIAM CHANG: You know, to reach number one on the leaderboard, then it should be possible for us to be humans, with, with…
+
+30
+00:06:41.450 --> 00:07:05.769
+WILLIAM CHANG: with, this… with the bot, just with some extra stuff. But the first thing that you need is simulation, right? Simulation is so important because, again, chess, it's a very well-defined set of rules, right? Like, each… can I actually play you on this thing? Right? Each, you know, thing has its, like, own, you know, well set of, rules, and there's no, like, extra factors, there's no wind, there's no air, right? With Clash, it's, like, a little bit more, like, stochastic, right? There's, like…
+
+31
+00:07:05.770 --> 00:07:07.880
+WILLIAM CHANG: You know, there's, like.
+
+32
+00:07:08.020 --> 00:07:16.129
+WILLIAM CHANG: it's a dynamical movement, it's a continuous thing. That affects… just so you know, I encourage you guys to think about the search space in this, right? Like, if you…
+
+33
+00:07:16.150 --> 00:07:35.219
+WILLIAM CHANG: in each move, there's, like, maybe 50 moves a game. In Clash, like, it's by frame, right? Now, of course, a lot of times you can't do anything, because if you don't have enough elixir to play a card, you simply just sit there and do nothing. So it's not quite the same as, like, League, for example, which is much harder, I think, for a bot, and it's not quite as difficult as real life, right? Which is even harder than League, right? But…
+
+34
+00:07:35.790 --> 00:07:40.069
+WILLIAM CHANG: Hopefully you guys understand the purpose of simulation. It's so that the bot can fucking play against itself.
+
+35
+00:07:40.200 --> 00:07:47.939
+WILLIAM CHANG: billions and billions and billions and billions of times. And when it's done playing against itself billions and billions and billions and billions of times, it could be any human on Earth.
+
+36
+00:07:47.940 --> 00:08:05.329
+WILLIAM CHANG: Right? That's really what it is in a nutshell. So, I had to find what it could find open source, right? Because there are some stats that are open source, and I had to generate a simulator, actually, and it looks pretty good, actually, shockingly. So, let me see if I could find the simulator. I think it's this one.
+
+37
+00:08:05.610 --> 00:08:18.759
+WILLIAM CHANG: So, this is my simulator right now. It's… everything is just simplified as much as it can be, it's just a box, right? And for example, it even has, like, special card abilities, so if you place a Bandit over here, and then you play… press play, right?
+
+38
+00:08:18.940 --> 00:08:26.680
+WILLIAM CHANG: It will move towards the tower. Remember, the bandit dashes, so that's kind of important. So across the river, right, and then right as we cross the river, it will dash.
+
+39
+00:08:26.750 --> 00:08:33.799
+WILLIAM CHANG: Right? So, it already has, and then you can see the tower is hitting it as the bandit is supposedly hitting it back, right? And then the bandit died.
+
+40
+00:08:33.799 --> 00:08:49.140
+WILLIAM CHANG: Right, so it has all the correct simulations down, it has none of the animations, obviously, the animations are not important. We only care about the actual specs of the thing. Okay, so there's two parts to this. There is a thing, I believe, and I can share this conversation if you're curious about what I was saying to it.
+
+41
+00:08:49.140 --> 00:09:08.390
+WILLIAM CHANG: hopefully I didn't say anything inappropriate to it, I don't think I did. But, I did, like, I did, like, curse at it a little bit, because it was trying to gaslight me into believing that it, like, these videos didn't exist, because I saw a bunch of these videos about, like, how Clashes took over AI, and it just, like, tried to, like, tried to fucking gaslight me into believing that these bots are still really dumb. So, anyways, though, my point is that…
+
+42
+00:09:08.640 --> 00:09:11.009
+WILLIAM CHANG: And then there was a repo that was created.
+
+43
+00:09:11.010 --> 00:09:34.039
+WILLIAM CHANG: By an undergrad in Northwestern, I think. He goes to the same high school that Arush goes to. That high school just produces crack kids, apparently. But anyways, whatever's in that water, I don't really care. I don't really know how useful his repo will be, but from this repo, I actually did learn that there are, like, a lot of databases. For example, I think there is a bunch of replays, for example. Like, there's a… there's a place to use videos. Like, there's some open source videos that you can use from Clash.
+
+44
+00:09:34.040 --> 00:09:40.749
+WILLIAM CHANG: So, there's two parts to this project. The first part is training the simulator. This simulator is pretty good, like, for just…
+
+45
+00:09:40.750 --> 00:09:58.879
+WILLIAM CHANG: statistics that are open source, right? The size of the king, the size of the arena, the size of the archer towers, the range that they have, the abilities that exist, right? It's built off of that alone. But I think a lot of these things will need to be fine-tuned based on, like, more concrete statistics, right? Like, more concrete videos and stuff like that.
+
+46
+00:09:58.880 --> 00:10:02.249
+WILLIAM CHANG: Right? So, the videos that are… that exist, right?
+
+47
+00:10:02.820 --> 00:10:11.609
+WILLIAM CHANG: will have two main purposes. The first purpose would be to literally, would be to literally, what is it called?
+
+48
+00:10:11.960 --> 00:10:30.779
+WILLIAM CHANG: train the simulator, right? Because the more accurate your simulator is, the more accurate your self-play policy is, right? Like I said, in chess, it's easy. There are rules, there's no, like, simulator, right? It's just the rules of the game. You can list the rules of the game on a piece of paper, right? But here, it's a lot more complicated than that. So the videos are used for two purposes.
+
+49
+00:10:30.910 --> 00:10:48.680
+WILLIAM CHANG: for you to design a policy, right, that is good. So the… I think the matches are from good players, I believe, right? And then they should also be, and then the… so the videos are both useful for improving the simulator, for, like, micro-interactions, and then actually, like, training the policy.
+
+50
+00:10:48.680 --> 00:10:58.650
+WILLIAM CHANG: Right? So, you… obviously, I'm hoping… That the, the… The… the… the… whatchamacallit? The…
+
+51
+00:11:00.030 --> 00:11:06.089
+WILLIAM CHANG: Yeah, the Clash Royale replays, like, there is, there is,
+
+52
+00:11:06.480 --> 00:11:13.149
+WILLIAM CHANG: there should be, videos from good players that we can use for this, right? And…
+
+53
+00:11:13.940 --> 00:11:16.720
+WILLIAM CHANG: Let me think… there's some other stuff I want to mention.
+
+54
+00:11:20.250 --> 00:11:25.659
+WILLIAM CHANG: Yeah, so… this whole thing was talking about the simulation, some of the stuff will have to be figured out.
+
+55
+00:11:25.680 --> 00:11:31.300
+WILLIAM CHANG: Some of the stuff is not exactly perfect. Yeah, so…
+
+56
+00:11:31.300 --> 00:11:53.519
+WILLIAM CHANG: I did… I did have some other miscellaneous thoughts, like, for example, I said some degree of imitation learning is definitely required in this case, but also being able to figure out what the important plays are and modifying the smaller plays would help. Like, in a sequence, maybe playing Hog when their cannon was out of cycle was what allowed you to get damage, where… where you play your Ice Spirit might matter less. So, I'm trying to think of, like, this is a bit more down the future, but, like, once we have this pipeline of, okay.
+
+57
+00:11:53.600 --> 00:11:54.650
+WILLIAM CHANG: We have…
+
+58
+00:11:55.000 --> 00:12:10.919
+WILLIAM CHANG: the simulator. We have a base simulator already, right? So my cloud already has a baseline simulator. We improve the simulator using the videos. Then we improve a policy using the same set of videos, right? So simulators improved using the videos. You can use the same set of videos to improve the policy, assuming the videos are from good players.
+
+59
+00:12:10.920 --> 00:12:28.729
+WILLIAM CHANG: Right? And then, and then from that point onward, it has to self-play. It has to play a bunch of games and figure out ways to improve it. In doing that, I think because of the search space and how large the search space is, I think there might be ways for it to narrow it down a bit more. So this is what I was trying to say here, right? There are
+
+60
+00:12:28.730 --> 00:12:53.649
+WILLIAM CHANG: plays that are weighted differently. Figuring out those weights might be very helpful, right? For example, playing a hog when the cannon is out of cycle is a much more important decision than where the fuck you play against your Ice Spirit. Okay, maybe sometimes the ice spirit matters. If you needed to kill the bats behind a Mega Knight, then maybe it matters, but like, in most cases, right, you just cycle spirits, cycle skeletons, you don't think too much about it. Went to Leaky Elixir, for example, is also, like, something like that, right? So, I also did mention that.
+
+61
+00:12:53.650 --> 00:13:13.569
+WILLIAM CHANG: You know, obviously with, one of the differences between chess as well is that predictions are, like, kind of like an adversarial bandit. For those of you that have done bandits work with me, you kind of know what that is, right? It's like, your adversary, like, the person across from you is doing some kind of thing, and you don't know what they're gonna do, but then you're trying to respond to it in the best way possible that minimizes your loss in expectation.
+
+62
+00:13:13.570 --> 00:13:14.960
+WILLIAM CHANG: Right? So…
+
+63
+00:13:15.310 --> 00:13:34.929
+WILLIAM CHANG: Some other stuff, I've been trying to think about, obviously, one thing that I think would be really helpful, actually, in both the training and just as a product, is the evaluation. You know how, like, chess is an evaluation, right? You can see, actually, I'm not, like… let me see if I could… oh, wait, actually, let me just maybe pull out an example.
+
+64
+00:13:34.980 --> 00:13:38.100
+WILLIAM CHANG: Let me see, like, Gotham Chests?
+
+65
+00:13:39.070 --> 00:13:44.579
+WILLIAM CHANG: Guess the ELO, maybe? I think he always pulls out the evaluation when he does his Guess the ELO videos.
+
+66
+00:13:44.760 --> 00:13:50.789
+WILLIAM CHANG: I think… so let me see this one. I'm trying to mute this guy. But I'll… I don't know if you guys know what I mean by, like.
+
+67
+00:13:50.880 --> 00:14:05.030
+WILLIAM CHANG: like, the evaluation. Well, if you watched any amount of chess, you would know. Okay, so here it is. So… But on my educational platform, you see on Chesley… Why is it saying extremely interrupting? I can't fucking mute the community challenge. Thousands of people participate. Okay, sorry.
+
+68
+00:14:05.070 --> 00:14:06.139
+WILLIAM CHANG: Got a little pissed.
+
+69
+00:14:06.140 --> 00:14:31.099
+WILLIAM CHANG: So you can see right now, it's still 50-50. When he played that move, the white bar moved down a little, right? Okay, play the knight, the white bar moved. Eventually, the white bar will move more. This gets the low, so the evaluation bar moves a lot. Right now, white is, like, slowly winning, but, you know, white could play something that causes it to lose, right? Okay, it's winning by a lot now, right? You see, like, there's an evaluation. Like I said before, the only reason why chess has an evaluation is because it's unsolved. If it's solved, this is either winning or losing. There's… or drawn. There's only 3 options.
+
+70
+00:14:31.100 --> 00:14:50.920
+WILLIAM CHANG: Right? There's no… like, with perfect play, right? So there's no… like, this evaluation is only funny because… and it actually makes the game more interesting, but it's only funny because, like, it actually gives you a continuous sense of how good a position is, and I think this will actually also help us, with, like, the training aspect of it as well, because… I had a reason for that.
+
+71
+00:14:51.210 --> 00:15:09.710
+WILLIAM CHANG: Why do I believe it will help us? I think learning if a position… how… the qualities of a position is easier than learning if it's winning or losing. I think that's the reason, because if you learn… like, this is what they do in regression as well, like, in binary classification, this is what it's called logistic regression. Instead of learning whether it's 0 or 1, like the classes, you learn a distribution.
+
+72
+00:15:09.710 --> 00:15:17.889
+WILLIAM CHANG: Right? Because the distribution's easier to learn. So I think that's one thing as well. That's a bit of a minor point, though. I think a more major thing is, like, how do you segment
+
+73
+00:15:17.890 --> 00:15:34.490
+WILLIAM CHANG: like, how do you segment plays, for example, right? Like, how do you, break… again, because you have such a large search space, and you have so many options, how do you break that down into smaller and more manageable pieces? That's one thing. Another thing as well is also imitation learning. Like.
+
+74
+00:15:34.680 --> 00:15:46.959
+WILLIAM CHANG: obviously, you know, there's so many different decks that your opponent can play. And chess, again, it's easy because the pieces are the same every game, right? There's no, there's no, like, there's no, like,
+
+75
+00:15:47.100 --> 00:16:06.400
+WILLIAM CHANG: different decks that you could play. So, for Clash, like, it's not even just… I know I mentioned in chat that it's probably better to train on one deck, for example, like Expo 3.0, but what did we train it against? Like, who is it playing against, right? That also matters, right? If it's playing a mirror matchup, that's a very different strategy than, like, playing against Golem versus playing against Recruits, right? So there's a lot of…
+
+76
+00:16:06.400 --> 00:16:12.980
+WILLIAM CHANG: There's a lot of stuff that makes this hard, that we have to kind of figure out, but yeah, this is just kind of a bit of a…
+
+77
+00:16:12.980 --> 00:16:18.530
+WILLIAM CHANG: a vague run-through. I guess, for what the next steps are, I have a pretty concrete sense.
+
+78
+00:16:19.890 --> 00:16:25.530
+WILLIAM CHANG: I could take this… I could… I could share all the code with you guys, right? But basically.
+
+79
+00:16:26.850 --> 00:16:32.179
+WILLIAM CHANG: We have the simulator that I have already coded it up, right? And then…
+
+80
+00:16:32.920 --> 00:16:52.560
+WILLIAM CHANG: we want to be able to access the videos, so… and I would recommend you guys, like, upload this shit onto my GPU, so figure out how to connect to my GPU and use that. But, you know, try to get all the stuff that we need, like the videos that we need, right? The stuff, and then the training pipeline, the simulation pipeline, and then the training pipeline, right? Those are the four things that we really need, so…
+
+81
+00:16:52.560 --> 00:17:04.669
+WILLIAM CHANG: Get the simulation, the current simulation that we have, this is just coded, vibe-coded based on, everything that we have so far, right? Just, like, everything that we've seen so far, right? And then we have,
+
+82
+00:17:04.670 --> 00:17:18.300
+WILLIAM CHANG: the videos, right? There's a way to… you should be able to, like, access the videos as well, like, download the videos, right? And then you have the simulation pipeline, and then the self-play pipeline, right? And then we can figure out other stuff as challenges kind of come up.
+
+83
+00:17:18.329 --> 00:17:19.590
+WILLIAM CHANG: Does this make sense?
+
+84
+00:17:19.770 --> 00:17:21.559
+WILLIAM CHANG: Does anyone have any questions about this so far?
+
+85
+00:17:24.550 --> 00:17:26.439
+WILLIAM CHANG: Those are the four things that we need.
+
+86
+00:17:26.670 --> 00:17:28.569
+WILLIAM CHANG: And all of them can be vibe-coded.
+
+87
+00:17:31.020 --> 00:17:33.210
+WILLIAM CHANG: Any questions, comments, or concerns about this?
+
+88
+00:17:34.870 --> 00:17:37.780
+WILLIAM CHANG: Yeah, so that's the main thing.
+
+89
+00:17:38.500 --> 00:17:46.399
+WILLIAM CHANG: Yeah, so, and I'll keep thinking of, like, you know, interesting things that we can do to improve our method.
+
+90
+00:17:46.400 --> 00:17:59.709
+WILLIAM CHANG: And to improve whatever. I kind of wonder if… and again, I don't really know what he did, but anyways, it's probably better that we don't know, because I think if we knew what the guy who reached number 1 did, we'd just be tempted to copy him. And so it's actually maybe a bit better to just, like, not know.
+
+91
+00:17:59.710 --> 00:18:19.429
+WILLIAM CHANG: So we actually come up with our own ideas. And if we're lucky, our ideas will be better, right? But, like, sometimes I wonder, for example, like, when it comes to, like, learning how to play against different decks, I don't know if, like, imitation learning is the right perspective, but I sometimes wonder if it's maybe easier to learn how to play all the decks together, like, rather than just, like, one deck at a time. Even though technically self-play is, like.
+
+92
+00:18:19.430 --> 00:18:38.570
+WILLIAM CHANG: Deck A, Deck B, can they just play against each other. But sometimes I wonder if there is, like, if we can sort of, like, mathematically look at this as a part of a bigger space. Oh, sorry, part of a bigger space that it lives in, and be able to kind of learn everything simultaneously. This is all a little bit, like, deeper into the future, like, a bit more conceptually, I think, advanced. But,
+
+93
+00:18:39.490 --> 00:18:52.080
+WILLIAM CHANG: Yeah, as far as, like, actual, like, logistical pipeline, like, logistical training things, those are the… the four things I mentioned are what we need to do, right? And I have a GPU for this, so I think that GPU should be enough.
+
+94
+00:18:52.290 --> 00:19:06.420
+WILLIAM CHANG: For this… I mean, the simulation runs on my Cloud, so I don't think it's, like, very hard. And, I mean, I've… it's gonna be a bit faster because I stripped it of everything, right? Like, I don't have any… like, I have nothing else on this thing, right? It's just… it literally is just…
+
+95
+00:19:06.760 --> 00:19:11.050
+WILLIAM CHANG: And this is the simulation that we'll be using for the self-play, right?
+
+96
+00:19:11.230 --> 00:19:14.850
+WILLIAM CHANG: So, this is the Archer Queen. Does it have an ability?
+
+97
+00:19:16.210 --> 00:19:17.590
+WILLIAM CHANG: No, it doesn't have an ability.
+
+98
+00:19:18.710 --> 00:19:20.350
+WILLIAM CHANG: Yeah, I just have an ability button.
+
+99
+00:19:20.420 --> 00:19:38.000
+WILLIAM CHANG: But anyways, that's the kind of the idea, right? So, obviously there'll be other things as well, like, for example, you can, a bot, one of the advantages that it has is that it can always infer what the opponent's elixir is, right, just by what it sees on the board, and how much the opponent's leaking. So you can, like, get a relatively accurate estimate.
+
+100
+00:19:38.000 --> 00:19:50.619
+WILLIAM CHANG: of how much Elixir is there, right? So, like, there's small things like this that are, like, really hard for a human, that are very easy for a bot, that can help… that could be, like, just, again, extra information that it can use in its policy, in its training, in its decision making.
+
+101
+00:19:50.620 --> 00:19:54.560
+WILLIAM CHANG: Right? But yeah, that's basically that.
+
+102
+00:19:55.250 --> 00:20:05.800
+WILLIAM CHANG: I actually have nothing else to say. To be honest, like, I know maybe some of you don't have much experience with, like, policy or, like, like, RL training, stuff like that, but, like, Claude's very good at this stuff. Like, you don't actually need to know that much about it.
+
+103
+00:20:05.880 --> 00:20:15.379
+WILLIAM CHANG: like, Q values, V values, like, I don't really think you need to know too much about it to be able to, like, 5-code something. And,
+
+104
+00:20:16.470 --> 00:20:28.870
+WILLIAM CHANG: And, I have a document here with some of the, notes as well. I'm not sure how useful this will be. This is, like, kind of just, like, other stuff that, like, I, like, brain-dumped.
+
+105
+00:20:29.790 --> 00:20:45.490
+WILLIAM CHANG: onto the thing. For example, some of the things that, like, if you wanted to learn the… if you want to, like, improve the simulator, you have to, like, try to fit some physics, basically, to the problem. So, there's a paper that we submitted for AI stats, I don't know if it got accepted, but it was about, like.
+
+106
+00:20:45.490 --> 00:20:54.879
+WILLIAM CHANG: deriving the physics rules from a set of videos. I don't know if that's overkill for this project, but that project was actually motivated by this… by this idea that I had.
+
+107
+00:20:54.880 --> 00:20:56.589
+WILLIAM CHANG: So, that's one thing.
+
+108
+00:20:56.720 --> 00:21:00.520
+WILLIAM CHANG: But… Mmm… Yeah.
+
+109
+00:21:01.310 --> 00:21:07.730
+WILLIAM CHANG: That's kind of… Yeah, that's the main thing. Any questions about that so far?
+
+110
+00:21:09.430 --> 00:21:11.110
+WILLIAM CHANG: Questions, comments, concerns?
+
+111
+00:21:15.830 --> 00:21:16.710
+WILLIAM CHANG: Okay.
+
+112
+00:21:16.820 --> 00:21:19.070
+WILLIAM CHANG: That's the… that's it. So…
+
+113
+00:21:19.310 --> 00:21:24.410
+WILLIAM CHANG: I actually have nothing else. I can share… I can even share everything right now. I don't think I can share the,
+
+114
+00:21:24.550 --> 00:21:26.880
+WILLIAM CHANG: the, I could share the,
+
+115
+00:21:27.040 --> 00:21:31.560
+WILLIAM CHANG: the, bench thing. I can share the code for the simulation. It's in Python.
+
+116
+00:21:32.100 --> 00:21:33.389
+WILLIAM CHANG: Where is it?
+
+117
+00:21:34.160 --> 00:21:35.340
+WILLIAM CHANG: Oh, it's too slow.
+
+118
+00:21:36.170 --> 00:21:46.429
+WILLIAM CHANG: My internet's too slow. I'll share it in a bit, but yeah, I could share the, the Python code to the simulation that I currently have. I think it should be a pretty good starting point. But…
+
+119
+00:21:47.000 --> 00:21:47.919
+WILLIAM CHANG: Oh, it's here.
+
+120
+00:21:51.250 --> 00:21:53.680
+WILLIAM CHANG: So, simulation…
+
+121
+00:21:54.340 --> 00:22:06.690
+WILLIAM CHANG: So, yeah, here. I sent the simulation, it should be, I think, a pretty good starting point. I don't exactly know, for this Claude thing, I'm not exactly sure, and maybe you guys would prefer if I also share this, I guess I could just…
+
+122
+00:22:07.030 --> 00:22:09.229
+WILLIAM CHANG: Or… Can it not?
+
+123
+00:22:11.300 --> 00:22:12.870
+WILLIAM CHANG: Oh yeah, copy and shit.
+
+124
+00:22:14.030 --> 00:22:17.260
+WILLIAM CHANG: Wait… Well, you can't?
+
+125
+00:22:19.240 --> 00:22:23.729
+WILLIAM CHANG: Wait, you… You can't share this outside of the organization? Anyone?
+
+126
+00:22:26.020 --> 00:22:27.360
+WILLIAM CHANG: But only people invited?
+
+127
+00:22:28.470 --> 00:22:30.420
+WILLIAM CHANG: I mean, you can always, like, export.
+
+128
+00:22:31.900 --> 00:22:37.020
+WILLIAM CHANG: But it's, okay, but you guys are not part of this, so I don't know if I can share this.
+
+129
+00:22:37.810 --> 00:22:42.139
+WILLIAM CHANG: Oh wait, could I just… Do this.
+
+130
+00:22:43.230 --> 00:22:44.489
+WILLIAM CHANG: Could I just share this?
+
+131
+00:22:45.050 --> 00:22:46.389
+WILLIAM CHANG: Wait, let me see how this looks.
+
+132
+00:22:48.630 --> 00:22:53.599
+WILLIAM CHANG: Oh, this is just the Arena test bench. Well, actually, the arena test bench, the HTML is actually quite nice. Here, let me just…
+
+133
+00:22:54.040 --> 00:23:03.819
+WILLIAM CHANG: You can just drag it into Chrome, like, just drag it into your browser, and it'll be able to open the thing. So, this is a nice little, oops.
+
+134
+00:23:04.240 --> 00:23:05.770
+WILLIAM CHANG: It's like a nice little,
+
+135
+00:23:05.820 --> 00:23:24.530
+WILLIAM CHANG: testing thing. So, yeah, that's basically it. It does use a little bit of an outdated API as well, but, yeah. Eventually, we might have to get it to hook up to, like, a real gameplay, but just, again, keep in mind that the amount of real games that it can play is going to pale in comparison.
+
+136
+00:23:24.530 --> 00:23:33.969
+WILLIAM CHANG: to the amount of games that it can play in simulation, right? So most of the playing has to be simulated, right? Because it needs to play against itself, like, millions, if not billions of times.
+
+137
+00:23:34.500 --> 00:23:39.909
+WILLIAM CHANG: So… I have to hook it up to a simulation, be able to speed it up.
+
+138
+00:23:40.810 --> 00:23:41.470
+WILLIAM CHANG: Right.
+
+139
+00:23:41.770 --> 00:23:43.840
+WILLIAM CHANG: So, yeah, that's the main thing.
+
+140
+00:23:45.790 --> 00:23:57.019
+WILLIAM CHANG: There's obviously also, like, a computer vision part to this, which is, like, being able to identify what the fuck the cards are, but I think that's the easy part. Like, I think, the computer vision, algorithms these days are, like, really good. You don't have to, like, do anything crazy.
+
+141
+00:23:57.410 --> 00:24:01.230
+WILLIAM CHANG: to, to… to get it to…
+
+142
+00:24:01.340 --> 00:24:03.320
+WILLIAM CHANG: to get results from it, I guess.
+
+143
+00:24:04.850 --> 00:24:08.189
+WILLIAM CHANG: Anyone have any questions? Can someone say something? Anybody?
+
+144
+00:24:08.340 --> 00:24:10.399
+WILLIAM CHANG: Who, who, what woman, how, and why.
+
+145
+00:24:12.030 --> 00:24:14.770
+WILLIAM CHANG: Anyways, any questions, comments, or concerns? Do we know what we.
+
+146
+00:24:14.770 --> 00:24:18.819
+Muyi Lin: Yeah, I was gonna say, yeah, if you just upload the code, I'll take a look at it in, like, a bit.
+
+147
+00:24:18.960 --> 00:24:31.129
+Muyi Lin: I don't know, I have some ideas, I have, like, some stuff written down, like, what things it should, like, look at first, like, with the data, or if we had to, like, clean up the data. Because, like, the data we have right now, I feel like the biggest thing is, like, making it black and white. I've, like, seen, like.
+
+148
+00:24:31.330 --> 00:24:40.379
+Muyi Lin: like, RL stuff for, like, other video games, like, that's, like, one of the first things they do with, like, all their data, because, like, dealing with the color is, like, way too difficult. Like, way too much information, compared to, like, black and white.
+
+149
+00:24:40.570 --> 00:24:52.740
+WILLIAM CHANG: Okay, yeah, yeah, yeah. I don't know how I can share the… I don't have any of the code besides the ones I just shared, actually. Although I could share, the…
+
+150
+00:24:55.280 --> 00:24:56.929
+WILLIAM CHANG: There is…
+
+151
+00:24:57.460 --> 00:25:05.429
+WILLIAM CHANG: a way… as long as you have the videos, though, the only thing that's missing from this is the videos, and I think you could either ask Claude yourself where to get the videos.
+
+152
+00:25:05.560 --> 00:25:08.340
+WILLIAM CHANG: But… yeah, here it is. Oh yeah, here it is.
+
+153
+00:25:08.450 --> 00:25:11.430
+WILLIAM CHANG: There are pro replays, this is what I found.
+
+154
+00:25:12.100 --> 00:25:24.580
+WILLIAM CHANG: So, it's right here. So, Pro Replays is the main data source, there's Hugging Face, 14,000 recordings, 14,000 unique replays, 4,000 DACs. Tops of… top-level games already exist publicly, so the bot learns from those.
+
+155
+00:25:24.740 --> 00:25:29.470
+WILLIAM CHANG: This is what it says. I can probably paste this… chart…
+
+156
+00:25:29.590 --> 00:25:32.900
+WILLIAM CHANG: Will it do the thing that I want it to do? Oh, actually it's not that bad.
+
+157
+00:25:33.450 --> 00:25:39.840
+WILLIAM CHANG: Yeah, so, you could probably find… The… the…
+
+158
+00:25:40.520 --> 00:25:49.729
+WILLIAM CHANG: some places. I don't really think, I know, like, someone mentioned about, like, scraping YouTube for it. I don't think that's how you're supposed to do it. I don't think the YouTube videos…
+
+159
+00:25:50.100 --> 00:25:55.959
+WILLIAM CHANG: are going to be that helpful. They don't hurt, but yeah, I don't know if they'll be that helpful, either.
+
+160
+00:25:56.660 --> 00:26:09.869
+WILLIAM CHANG: I mean, you could maybe, like, code up a bot to, like, download, like, streams. Like, Hunter, for example, plays… like, he streams for, like, 5 hours a day. He's no life. He just scrapes. He's, like, probably, like, hundreds of hours of footage.
+
+161
+00:26:09.980 --> 00:26:20.509
+WILLIAM CHANG: Of just him playing Icebow on top ladder, and maybe we could scrape videos for that? Obviously, his streams has, like, some other bullshit as well. Him yapping about other shit, but like…
+
+162
+00:26:21.310 --> 00:26:29.420
+WILLIAM CHANG: That's basically… that's basically that, yeah. And, as you guys know,
+
+163
+00:26:29.960 --> 00:26:37.430
+WILLIAM CHANG: I would… I would really like to… I don't know how long it will take, like, we could try to get a training pipeline to work, we could try to set… give the bot, like, a… like, a small account.
+
+164
+00:26:37.610 --> 00:26:41.930
+WILLIAM CHANG: And try to see how it plays against, like, us first. Let's see how it plays against me first.
+
+165
+00:26:42.120 --> 00:26:45.110
+WILLIAM CHANG: And then, as a little bit of a test bench, and
+
+166
+00:26:45.440 --> 00:26:49.719
+WILLIAM CHANG: If we… if it beats me, we'll send it to the final boss. We'll ask Aragon to play against it.
+
+167
+00:26:50.000 --> 00:26:52.970
+WILLIAM CHANG: So… That's what that is.
+
+168
+00:26:53.100 --> 00:27:12.540
+WILLIAM CHANG: Yeah, I think, like, I… Amu, you bring up a good point about the black and white thing. I don't really… I didn't know about that. Yeah, I've been focused more on, like, how to make the… because I think about things in terms of RL, so I think a lot more about, like, how to make the… how to, like, the policies, the search space, the action space, right? The action space is huge. So, that's kind of like…
+
+169
+00:27:12.710 --> 00:27:21.530
+WILLIAM CHANG: the things that I'm thinking about a bit more. But… yeah, anyways, it's whatever. Like, logistically, just pipeline-wise, we have a…
+
+170
+00:27:22.420 --> 00:27:24.659
+WILLIAM CHANG: Yeah, we have, we have steps that we can take.
+
+171
+00:27:25.130 --> 00:27:29.309
+WILLIAM CHANG: So… Any questions about that?
+
+172
+00:27:30.330 --> 00:27:31.290
+WILLIAM CHANG: Lost call.
+
+173
+00:27:32.940 --> 00:27:36.169
+WILLIAM CHANG: Okay, well, I hope you're excited. Anyways, let's that. So, I'll see you all soon.
+
+174
+00:27:36.340 --> 00:27:38.080
+WILLIAM CHANG: Have a great rest of your day, guys. See you later.
+

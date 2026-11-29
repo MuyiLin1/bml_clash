@@ -1,0 +1,14 @@
+# Add this to ~/.ssh/config on your laptop (merge with any existing "Host bruinml" block).
+# ControlMaster lets every later `ssh bruinml ...` reuse one logged-in connection, so tools such as
+# Claude Code can run cluster commands without ever seeing or typing a password.
+# Keys are better still: `ssh-keygen -t ed25519` then `ssh-copy-id bruinml` (you type the password once).
+
+Host bruinml
+    # HostName and User: keep whatever your existing entry already has
+    ServerAliveInterval 60
+    ControlMaster auto
+    ControlPath ~/.ssh/cm-%r@%h:%p
+    ControlPersist 8h
+
+# Check (should print ok without asking for anything):
+#   ssh -o BatchMode=yes bruinml 'echo ok'

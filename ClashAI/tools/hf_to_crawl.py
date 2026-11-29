@@ -56,7 +56,8 @@ CRAWL_FILES = ("battles.csv", "plays_ext.csv")
 
 
 def base(k: str) -> str:
-    return re.sub(r"-ev\d+$", "", k)
+    """'cannon-ev1' -> 'cannon', 'musketeer-hero' -> 'musketeer' (evolved and hero forms match their base card)."""
+    return re.sub(r"-(ev\d+|hero)$", "", k)
 
 
 def hyphen(cls: str) -> str:

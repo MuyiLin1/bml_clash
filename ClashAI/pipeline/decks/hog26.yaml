@@ -1,0 +1,20 @@
+# Hog 2.6 (Hog Rider, Musketeer, Cannon, Ice Golem, Ice Spirit, Skeletons, Fireball, The Log).
+# Our main deck (team decision 2026-11-23). Card class = the detector class name (vocab.py); evolved forms
+# are matched by BASE key, so pro decks with any of these cards evolved still match.
+# RoyaleSim loads this deck: ClashAI's census (scratchpad/gauntlet/L68/selfplay/loadable_decks.json)
+# ranks it #2 of 47,800 distinct decks, 14,305 of 504,476 deck-sides.
+name: hog26
+cards:                      # 8 slots, fixed order
+  - hog_rider
+  - musketeer
+  - cannon
+  - ice_golem
+  - ice_spirit
+  - skeletons
+  - fireball
+  - the_log
+aliases: {}                 # no one-card-off substitutions until measured (see hogeq.yaml for how)
+config: hogeq/config/config.yaml    # BoardWarp anchors: the same arena calibration hogeq and icebow use
+src_dir: icebow/src                 # BoardWarp is imported from icebow's clashrl (shared by every deck)
+crawl_dir: hog26/data/royaleapi
+data_dir: hog26/data
