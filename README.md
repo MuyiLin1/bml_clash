@@ -1,25 +1,17 @@
-# BML Clash Workspace
+# BML Clash (BruinML Clash Royale Bot)
 
-This repository brings together snapshot copies of three projects as a shared
-baseline:
+Workspace for the BruinML Clash Royale bot project.
 
-- [ClashAI](./ClashAI/)
-- [KataCR](./KataCR/)
-- [cr-memory-reader](./cr-memory-reader/)
+## Repository Layout
 
-Each project retains its own README and project-specific license information.
-This workspace uses the committed files from the three source repositories;
-ignored and untracked local files are not included.
+| Folder | What it provides | Created by / Source | Status & How we use it |
+|---|---|---|---|
+| [training/](./training/) | Self-play RL training pipeline (v2/v3) and CV-to-policy live-play bridge | Muyi (built on `royalegym` / `royalesim` / `royalelearn` / `royaleimitate`) | **Active** — automated multi-deck self-play, lookahead, and `ctl.sh` cluster controls in [training/hog26/](./training/hog26/) |
+| [clashvision/](./clashvision/) | PyTorch + YOLOv8 computer-vision stack (phone screen → structured `GameState`) | BruinML CV track (modelled on KataCR) | **Active** — detects units, hand, elixir, tower HP, and timer for live play and video scraping |
+| [clash-bot/](./clash-bot/) | Python 20 Hz simulator (`clashsim`), browser replay viewer, and `IL_Replay` verification pipeline | William Chang | **Active / Research** — simulator accuracy research and replay coverage checks |
+| [docs/](./docs/) | Theory notes, meeting transcripts, pipeline doc, and project plan | BruinML team | **Docs** — background, math notes (KL anchoring), and planning |
+| [outdated/](./outdated/) | Older upstream snapshots (`ClashAI`, `KataCR`, `cr-memory-reader`) | `vegetableleaf` (GitHub) | **Outdated / Reference** — kept for reference; superseded by `training/` and `clashvision/` |
 
-## Omitted from the public snapshot
+## Quick Start (Self-Play Training)
 
-The `cr-memory-reader` snapshot omits its Frida hooks and process memory
-capture/dump scripts, as well as the `Rocca-reference` directory containing
-third-party article copies. Those files remain in the original checkout and
-source repository: [vegetableleaf/cr-memory-reader](https://github.com/vegetableleaf/cr-memory-reader).
-
-## Source repositories
-
-- [vegetableleaf/ClashAI](https://github.com/vegetableleaf/ClashAI)
-- [vegetableleaf/KataCR](https://github.com/vegetableleaf/KataCR)
-- [vegetableleaf/cr-memory-reader](https://github.com/vegetableleaf/cr-memory-reader)
+See [training/hog26/README.md](./training/hog26/README.md) for the full pipeline, `ctl.sh` commands (`start`, `pause`, `resume`, `share`, `progress`, `usage`), and results.
