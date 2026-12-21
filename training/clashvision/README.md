@@ -1,11 +1,15 @@
 ### Export recorded footage with ClashVision
 
-The offline adapter was checked against ClashVision commit
-`1679bec100f637586914b921dcc1e52dedda4382`. Keep the teammate's checkout outside
-this repository. With ClashVision's vision dependencies installed, run:
+Use the bundled ClashVision checkout. From the repository root, install its
+vision dependencies and import the two checkpoints from the training machine.
+Replace the example paths and balance version with your own values.
 
 ```powershell
-python training/clashvision/export_clashvision.py match.mp4 vision/match-01.jsonl --clashvision ../clashvision --match-id match-01 --balance-version YOUR_PATCH --config screen.yaml --weights ../clashvision/weights/best.pt --cards ../clashvision/weights/cards.pt
+python -m pip install "./clashvision[ml]"
+Push-Location clashvision
+python -m clashcv download-weights --from-dir "C:\path\to\checkpoints"
+Pop-Location
+python training/clashvision/export_clashvision.py match.mp4 vision/match-01.jsonl --clashvision ./clashvision --match-id match-01 --balance-version YOUR_PATCH --config screen.yaml --weights ./clashvision/weights/best.pt --cards ./clashvision/weights/cards.pt
 ```
 
 Use an upright recording of one match with the observed player at the bottom,
