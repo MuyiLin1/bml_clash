@@ -3,29 +3,30 @@
     "applied": 222,
     "after_end": 0,
     "skipped": 1,
-    "hp_error": 29807
+    "hp_error": 21818
   },
   "same_coverage_rows": [
     25,
+    33,
     1365,
     4254
   ],
-  "same_coverage_previous_error": 23565,
-  "same_coverage_new_error": 19820,
+  "same_coverage_previous_error": 32303,
+  "same_coverage_new_error": 21091,
   "orientation_only_error": 33658,
   "previous_hp_error": 48524,
-  "hp_error": 25456,
-  "hp_error_without_cycle_inference": 26068,
-  "mean_absolute_hp_error": 848.5333333333333,
+  "hp_error": 21818,
+  "hp_error_without_cycle_inference": 22552,
+  "mean_absolute_hp_error": 727.2666666666667,
   "variants": {
-    "base approximation": 44,
-    "inferred base": 5,
-    "inferred evolution": 1
+    "inferred base": 16,
+    "base approximation": 40,
+    "inferred evolution": 5
   },
   "partial_replays": 5,
   "crown_matches": 1,
   "hp_matches": 0,
-  "applied": 174,
+  "applied": 222,
   "recorded": 223,
   "skipped_by_action": [
     [
@@ -33,7 +34,7 @@
       1
     ]
   ],
-  "after_end": 48,
+  "after_end": 0,
   "fireball": {
     "row": 1365,
     "level": 16,
@@ -87,7 +88,7 @@
     {
       "mode": "natural",
       "first_verdict": {
-        "tick": 3600,
+        "tick": 4894,
         "winner": "blue",
         "crowns": {
           "blue": 1,
@@ -96,7 +97,7 @@
       },
       "tower_losses": [
         {
-          "tick": 3190,
+          "tick": 4894,
           "team": "red",
           "tower": "princess",
           "x": 14.5
@@ -128,7 +129,7 @@
           "side": "opponent",
           "deck_card": "cannon-ev1",
           "level": 16,
-          "handling": "base approximation"
+          "handling": "inferred base"
         },
         {
           "tick": 594,
@@ -149,7 +150,7 @@
           "side": "opponent",
           "deck_card": "cannon-ev1",
           "level": 16,
-          "handling": "base approximation"
+          "handling": "inferred base"
         },
         {
           "tick": 1616,
@@ -177,14 +178,14 @@
           "side": "team",
           "deck_card": "cannon-ev1",
           "level": 16,
-          "handling": "base approximation"
+          "handling": "inferred base"
         },
         {
           "tick": 2422,
           "side": "opponent",
           "deck_card": "cannon-ev1",
           "level": 16,
-          "handling": "base approximation"
+          "handling": "inferred evolution"
         },
         {
           "tick": 2491,
@@ -205,7 +206,7 @@
           "side": "team",
           "deck_card": "cannon-ev1",
           "level": 16,
-          "handling": "base approximation"
+          "handling": "inferred base"
         },
         {
           "tick": 2928,
@@ -219,7 +220,7 @@
           "side": "opponent",
           "deck_card": "cannon-ev1",
           "level": 16,
-          "handling": "base approximation"
+          "handling": "inferred base"
         },
         {
           "tick": 3271,
@@ -241,12 +242,68 @@
           "deck_card": "ice-golem-hero",
           "level": 16,
           "handling": "base approximation"
+        },
+        {
+          "tick": 3746,
+          "side": "team",
+          "deck_card": "princess-ev1",
+          "level": 16,
+          "handling": "base approximation"
+        },
+        {
+          "tick": 3961,
+          "side": "opponent",
+          "deck_card": "cannon-ev1",
+          "level": 16,
+          "handling": "inferred base"
+        },
+        {
+          "tick": 4026,
+          "side": "opponent",
+          "deck_card": "ice-golem-hero",
+          "level": 16,
+          "handling": "base approximation"
+        },
+        {
+          "tick": 4099,
+          "side": "team",
+          "deck_card": "princess-ev1",
+          "level": 16,
+          "handling": "base approximation"
+        },
+        {
+          "tick": 4278,
+          "side": "opponent",
+          "deck_card": "cannon-ev1",
+          "level": 16,
+          "handling": "inferred evolution"
+        },
+        {
+          "tick": 4567,
+          "side": "opponent",
+          "deck_card": "ice-golem-hero",
+          "level": 16,
+          "handling": "base approximation"
+        },
+        {
+          "tick": 4601,
+          "side": "team",
+          "deck_card": "princess-ev1",
+          "level": 16,
+          "handling": "base approximation"
+        },
+        {
+          "tick": 4668,
+          "side": "opponent",
+          "deck_card": "cannon-ev1",
+          "level": 16,
+          "handling": "inferred base"
         }
       ],
-      "actions_applied": 58,
+      "actions_applied": 92,
       "recorded_actions": 92,
-      "actions_after_simulator_end": 34,
-      "simulated_end_tick": 3600,
+      "actions_after_simulator_end": 0,
+      "simulated_end_tick": 4894,
       "comparison_tick": 5031,
       "simulator_ended": true,
       "expected": {
@@ -273,7 +330,7 @@
           "hp": {
             "king": 7728,
             "princess_left": 4001,
-            "princess_right": 1112
+            "princess_right": 490
           }
         },
         "opponent": {
@@ -291,7 +348,7 @@
         "team": {
           "king": 0,
           "princess_left": -83,
-          "princess_right": 1112
+          "princess_right": 490
         },
         "opponent": {
           "king": 0,
@@ -303,53 +360,7 @@
       "old_actions_applied": 84,
       "old_error": 16221,
       "old_error_corrected_lanes": 1355,
-      "new_error": 1349,
-      "timeline_diagnostic": {
-        "actions_applied": 92,
-        "actions_after_simulator_end": 0,
-        "skipped_actions": [],
-        "tower_losses": [
-          {
-            "tick": 3190,
-            "team": "red",
-            "tower": "princess",
-            "x": 14.5
-          },
-          {
-            "tick": 4583,
-            "team": "blue",
-            "tower": "princess",
-            "x": 3.5
-          }
-        ],
-        "first_verdict": {
-          "tick": 3600,
-          "winner": "blue",
-          "crowns": {
-            "blue": 1,
-            "red": 0
-          }
-        },
-        "simulated_end_tick": 5031,
-        "observed": {
-          "team": {
-            "crowns": 1,
-            "hp": {
-              "king": 7728,
-              "princess_left": 3652,
-              "princess_right": 0
-            }
-          },
-          "opponent": {
-            "crowns": 1,
-            "hp": {
-              "king": 4577,
-              "princess_left": 0,
-              "princess_right": 1784
-            }
-          }
-        }
-      }
+      "new_error": 727
     },
     {
       "mode": "natural",
@@ -394,7 +405,7 @@
           "side": "team",
           "deck_card": "cannon-ev1",
           "level": 16,
-          "handling": "base approximation"
+          "handling": "inferred base"
         },
         {
           "tick": 2813,
@@ -408,28 +419,28 @@
           "side": "team",
           "deck_card": "cannon-ev1",
           "level": 16,
-          "handling": "base approximation"
+          "handling": "inferred base"
         },
         {
           "tick": 3524,
           "side": "team",
           "deck_card": "cannon-ev1",
           "level": 16,
-          "handling": "base approximation"
+          "handling": "inferred evolution"
         },
         {
           "tick": 3864,
           "side": "team",
           "deck_card": "cannon-ev1",
           "level": 16,
-          "handling": "base approximation"
+          "handling": "inferred base"
         },
         {
           "tick": 4042,
           "side": "team",
           "deck_card": "cannon-ev1",
           "level": 16,
-          "handling": "base approximation"
+          "handling": "inferred base"
         },
         {
           "tick": 4155,
@@ -468,8 +479,8 @@
           "crowns": 0,
           "hp": {
             "king": 7728,
-            "princess_left": 4670,
-            "princess_right": 950
+            "princess_left": 4858,
+            "princess_right": 1458
           }
         },
         "opponent": {
@@ -477,7 +488,7 @@
           "hp": {
             "king": 7226,
             "princess_left": 584,
-            "princess_right": 156
+            "princess_right": 284
           }
         }
       },
@@ -486,25 +497,25 @@
       "hp_delta_sim_minus_recorded": {
         "team": {
           "king": 0,
-          "princess_left": -188,
-          "princess_right": -2471
+          "princess_left": 0,
+          "princess_right": -1963
         },
         "opponent": {
           "king": -190,
           "princess_left": 561,
-          "princess_right": 156
+          "princess_right": 284
         }
       },
       "first_skipped_seconds": null,
       "old_actions_applied": 44,
       "old_error": 3408,
       "old_error_corrected_lanes": 3408,
-      "new_error": 3566
+      "new_error": 2998
     },
     {
       "mode": "natural",
       "first_verdict": {
-        "tick": 3600,
+        "tick": 4116,
         "winner": "blue",
         "crowns": {
           "blue": 1,
@@ -513,7 +524,7 @@
       },
       "tower_losses": [
         {
-          "tick": 2817,
+          "tick": 4116,
           "team": "red",
           "tower": "princess",
           "x": 14.5
@@ -672,12 +683,33 @@
           "deck_card": "goblin-barrel-ev1",
           "level": 16,
           "handling": "inferred base"
+        },
+        {
+          "tick": 3795,
+          "side": "team",
+          "deck_card": "skeleton-army-ev1",
+          "level": 16,
+          "handling": "base approximation"
+        },
+        {
+          "tick": 3841,
+          "side": "opponent",
+          "deck_card": "firecracker-ev1",
+          "level": 16,
+          "handling": "base approximation"
+        },
+        {
+          "tick": 3891,
+          "side": "team",
+          "deck_card": "goblin-barrel-ev1",
+          "level": 16,
+          "handling": "inferred evolution"
         }
       ],
-      "actions_applied": 53,
+      "actions_applied": 67,
       "recorded_actions": 67,
-      "actions_after_simulator_end": 14,
-      "simulated_end_tick": 3600,
+      "actions_after_simulator_end": 0,
+      "simulated_end_tick": 4116,
       "comparison_tick": 4221,
       "simulator_ended": true,
       "expected": {
@@ -702,16 +734,16 @@
         "team": {
           "crowns": 1,
           "hp": {
-            "king": 7728,
-            "princess_left": 4345,
-            "princess_right": 4246
+            "king": 7694,
+            "princess_left": 2706,
+            "princess_right": 4552
           }
         },
         "opponent": {
           "crowns": 0,
           "hp": {
-            "king": 6921,
-            "princess_left": 718,
+            "king": 7728,
+            "princess_left": 600,
             "princess_right": 0
           }
         }
@@ -720,13 +752,13 @@
       "tower_hp_match": false,
       "hp_delta_sim_minus_recorded": {
         "team": {
-          "king": 366,
-          "princess_left": 2531,
-          "princess_right": -450
+          "king": 332,
+          "princess_left": 892,
+          "princess_right": -144
         },
         "opponent": {
-          "king": -807,
-          "princess_left": 133,
+          "king": 0,
+          "princess_left": 15,
           "princess_right": 0
         }
       },
@@ -734,53 +766,7 @@
       "old_actions_applied": 67,
       "old_error": 8738,
       "old_error_corrected_lanes": 8738,
-      "new_error": 4287,
-      "timeline_diagnostic": {
-        "actions_applied": 67,
-        "actions_after_simulator_end": 0,
-        "skipped_actions": [],
-        "tower_losses": [
-          {
-            "tick": 2817,
-            "team": "red",
-            "tower": "princess",
-            "x": 14.5
-          },
-          {
-            "tick": 3991,
-            "team": "red",
-            "tower": "princess",
-            "x": 3.5
-          }
-        ],
-        "first_verdict": {
-          "tick": 3600,
-          "winner": "blue",
-          "crowns": {
-            "blue": 1,
-            "red": 0
-          }
-        },
-        "simulated_end_tick": 4221,
-        "observed": {
-          "team": {
-            "crowns": 2,
-            "hp": {
-              "king": 7728,
-              "princess_left": 2398,
-              "princess_right": 4246
-            }
-          },
-          "opponent": {
-            "crowns": 0,
-            "hp": {
-              "king": 6537,
-              "princess_left": 0,
-              "princess_right": 0
-            }
-          }
-        }
-      }
+      "new_error": 1383
     },
     {
       "source_row": 4089,
@@ -793,7 +779,7 @@
       "first_verdict": null,
       "tower_losses": [
         {
-          "tick": 793,
+          "tick": 791,
           "team": "red",
           "tower": "princess",
           "x": 14.5
@@ -879,7 +865,7 @@
         "opponent": {
           "crowns": 0,
           "hp": {
-            "king": 1525,
+            "king": 1981,
             "princess_left": 0,
             "princess_right": 4858
           }
@@ -894,7 +880,7 @@
           "princess_right": 0
         },
         "opponent": {
-          "king": 1525,
+          "king": 1981,
           "princess_left": 0,
           "princess_right": 4858
         }
@@ -903,7 +889,7 @@
       "old_actions_applied": 11,
       "old_error": 9728,
       "old_error_corrected_lanes": 9728,
-      "new_error": 6383
+      "new_error": 6839
     },
     {
       "mode": "natural",

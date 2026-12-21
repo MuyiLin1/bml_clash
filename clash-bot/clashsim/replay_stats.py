@@ -17,7 +17,11 @@ def supplement(data):
         rar='Epic', hp=[51,56,61,67,74,81,89,98,108,119,130],
         dmg=[55,61,67,74,81,89,98,108,118,130,143])
     cards = {c['k']: c for c in data['cards']}
-    cards['the-log'].update(dmg=[222,244,268,295,324,355,390,429], ctp=-87)
+    cards['the-log'].update(dmg=[222,244,268,295,324,355,390,429], ctp=-87,
+                            launch_range=3.0, launch_speed=360/60)
+    cards['cannon'].update(
+        barrage=[110,121,133,146,160,175,193,213,234,257,282,309,339,372,409,449],
+        barrage_tower=[32,35,39,42,47,51,56,62,68,75,82,90,99,108,119,131])
     cards['fireball']['ctp'] = -75
     cards['berserker'] = dict(cards['knight'], k='berserker', n='Berserker', u='Berserker', e=2)
 

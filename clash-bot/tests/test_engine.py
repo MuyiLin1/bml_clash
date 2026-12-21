@@ -528,6 +528,49 @@ def test_pipeline_can_replay_out_of_hand_without_rotating_cycle():
     assert g.events[-1][1] == 'play'
 
 
+def test_log_launch_precedes_damage():
+    g = new_game()
+    gob = g.spawn('Goblin', 'red', 9, 18, deploy=False)
+    gob.frozen = 2
+    g.deploy_recorded('blue', 'the-log', 9, 18, 11)
+    run(g, 0.5)
+    assert gob.hp > 0 and g.logs[0]['y'] == 18
+    g.step()
+    assert gob.hp <= 0
+
+
+def test_evolved_cannon_hits_once_even_between_blasts():
+    g = new_game()
+    targets = [g.spawn(uid, 'red', 7, 17, deploy=False) for uid in ('Knight', 'Balloon')]
+    for e in targets:
+        e.frozen = 5
+    hp = [e.hp for e in targets]
+    g.deploy_recorded('blue', 'cannon', 9, 10, 11, evolved=True)
+    run(g, 0.95)
+    assert [e.hp for e in targets] == hp
+    g.step()
+    assert [v-e.hp for v, e in zip(hp, targets)] == [282, 282]
+    assert not g.barrages
+
+
+def test_building_seeker_prefers_closer_center():
+    g = new_game()
+    hog = g.spawn('HogRider', 'blue', 3.5, 20, deploy=False)
+    cannon = g.spawn('Cannon', 'red', 8.75, 20, deploy=False)
+    assert g._gap(hog, tower(g, 'red', 'princess', True)) < g._gap(hog, cannon)
+    g._acquire_target(hog)
+    assert hog.target is cannon
+
+
+def test_bridge_preserves_lane_and_fixed_aim_measures_to_center():
+    g = new_game()
+    princess = g.spawn('Princess', 'blue', 14.25, 16, deploy=False)
+    knight = g.spawn('Knight', 'red', 14.25, 24, deploy=False)
+    assert g._waypoint(princess, 14.5, 25.5)[0] == princess.x
+    assert g._gap(princess, knight) == 8
+    assert g._gap(knight, princess) < 8
+
+
 if __name__ == '__main__':
     fails = 0
     for name, fn in list(globals().items()):

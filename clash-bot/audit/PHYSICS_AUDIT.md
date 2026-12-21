@@ -1,11 +1,37 @@
 # Offline physics audit
 
 Run `python physics_audit.py` from this directory. The script writes `physics-audit.json`.
-These changes come from [Clash AI PR #1](https://github.com/avahsueh1/clash-ai/pull/1). Historical commit IDs refer to that repository. Its baseline was 40c3a8f. This does not test RoyaleSim or a separate simulator checkout.
+The original port came from [Clash AI PR #1](https://github.com/avahsueh1/clash-ai/pull/1). The latest comparison below uses bml_clash commit 4485e1c as its baseline. Older sections and the JSON's previous_hp_error field use earlier baselines from the original repository.
 
-## Early endings and replay coverage
+## Normal gameplay after the overtime fixes
 
-The early endings are **still present in normal gameplay**. They arise when simulated tower losses give one side a crown lead before the recording ends. The simulator correctly ends an uneven game at regulation or on the first overtime lead. The earlier validator dropped all subsequent commands, which prevented a full timeline comparison.
+Both games now remain tied at regulation and reach every recorded command under the normal win rules. No clock or victory condition changed. The simulator still calls the result before the recording ends.
+
+| Row | Commands before and after | Last command | Prior end | Current end | Recorded endpoint | Simulated vs recorded crowns (blue-red) |
+|---|---:|---:|---:|---:|---:|---|
+| 15 | 58 to 92/92 | 242.80 s | 180 s | 244.70 s | 251.55 s | 1-0 vs 0-1 |
+| 33 | 53 to 67/67 | 204.10 s | 180 s | 205.80 s | 211.05 s | 1-0 vs 1-0 |
+
+In row 15, building seekers could prefer a large tower over a closer Cannon. Logs could also roll past the landing area before Goblins spawned. Seekers now rank eligible buildings by center distance, Barrel formations face the caster, and the Log has a 0.5 s launch estimate based on [archived projectile data](https://github.com/RoyaleAPI/cr-api-data/blob/master/docs/json/cards_stats.json). The replay adapter also models an [evolved Cannon barrage](https://royaleapi.com/blog/cannon-evolution-new-card-2024-november?lang=fr) with [level-dependent damage](https://liquipedia.net/clashroyale/Cannon_Evolution) and one hit per target. Row 15 remains sensitive to a single extra Goblin hit on the red tower.
+
+In row 33, bridge routing changed which lane the Princess could defend. Ground units now retain their approach offset within bridge clearance. Princess and Firecracker use center distance against troops for fixed-point shots.
+
+| Row | Previous absolute tower HP error | Current |
+|---|---:|---:|
+| 15 | 1,349 | 727 |
+| 25 | 3,566 | 2,998 |
+| 33 | 4,287 | 1,383 |
+| 1365 | 6,383 | 6,839 |
+| 4254 | 9,871 | 9,871 |
+| Total | 25,456 | 21,818 |
+
+Across five usable matches, mean absolute error fell from 848.53 to 727.27 HP per tower (14.3%). Exact crown scores stayed at 1/5 and exact tower sets at 0/5. Row 1365 regressed by 456 HP. Natural and diagnostic runs both applied 222/223 commands, up from 174 in natural play. One hero activation remains unsupported. No commands were lost to early verdicts.
+
+These matches guided the changes. They are a small calibration sample, with different command coverage before and after. The recordings lack frame-level positions and health. Launch timing, targeting, barrage geometry and inferred evolution cycles remain estimates. The endpoint gaps of 6.85 and 5.25 seconds remain unexplained.
+
+## Historical early endings and replay coverage
+
+At 4485e1c both games ended at regulation. They arise when simulated tower losses give one side a crown lead before the recording ends. The simulator correctly ends an uneven game at regulation or on the first overtime lead. The earlier validator dropped all subsequent commands, which prevented a full timeline comparison.
 
 | Row | Recorded endpoint | Original simulated end | New natural end | New diagnostic endpoint | Commands in diagnostic |
 |---|---:|---:|---:|---:|---:|

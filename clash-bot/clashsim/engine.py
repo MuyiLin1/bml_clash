@@ -24,6 +24,7 @@ from .rules import (BRIDGES, BRIDGE_HALF, DT, H, KING_HALF, KING_POS, PRINCESS_H
 TEAMS = ('blue', 'red')
 OTHER = {'blue': 'red', 'red': 'blue'}
 # Measured from the untouched level-16 towers in IL_Replay shard 0, row 4254.
+FIXED_AIM_UNITS = frozenset(('Princess', 'Firecracker'))
 TOWER_HP_BY_LEVEL = {16: {'king': 7728, 'princess': 4858}}
 
 
@@ -105,6 +106,7 @@ class Game:
         self.entities: list[Entity] = []
         self.projectiles: list[Projectile] = []
         self.spell_ticks = []
+        self.barrages = []
         self.logs = []             # rolling Log effects
         self.events = []           # (t, kind, payload) for recorders and analysis
         self.level = {'blue': level_blue, 'red': level_red}
@@ -201,12 +203,14 @@ class Game:
 
     def deploy_recorded(self, team, key, x, y, lv, *, evolved=False):
         """Apply an accepted command without guessing the recorded hand or elixir."""
-        if evolved and key not in ('goblin-barrel', 'skeletons'):
+        if evolved and key not in ('goblin-barrel', 'skeletons', 'cannon'):
             raise ValueError(f'Unsupported evolution: {key}')
         c = stats.card(key)
         if c['type'] == 'spell':
             self._cast(team, c, x, y, lv, evolved=evolved)
         else:
+            if key == 'cannon' and evolved:
+                self.barrages.append((self.tick_n + round(stats.unit('Cannon')['dt']/DT), team, y, lv))
             tag = key + '-ev1' if evolved else key
             self._summon(team, c['u'], c['c'], x, y, lv, tag)
             if c.get('u2') and c.get('c2'):
@@ -215,8 +219,12 @@ class Game:
     def _summon(self, team, uid, n, x, y, lv, key, ring=None):
         u = stats.unit(uid)
         rad = ring if ring is not None else max(0.5, u['r'] * 1.4 * math.sqrt(n))
+        # Barrel landings put one goblin on the caster side and two on the flanks.
+        rotation = 0.3
+        if key == 'goblin-barrel':
+            rotation = -math.pi/2 if team == 'blue' else math.pi/2
         for k in range(n):
-            a = 0 if n == 1 else k / n * 2 * math.pi + 0.3
+            a = 0 if n == 1 else k / n * 2 * math.pi + rotation
             d = 0 if n == 1 else rad
             unit = self._add(uid, team, clamp_x(x + math.cos(a) * d), clamp_y(y + math.sin(a) * d), lv, card=key)
             if key == 'goblin-barrel':
@@ -246,13 +254,20 @@ class Game:
                 kind=kind, src_id=0))
         elif c['kind'] == 'log':
             direction = 1 if team == 'blue' else -1
-            self.logs.append(dict(team=team, x=x, y=y, dy=direction, left=c['range'], speed=c['speed'],
+            # The airborne launch and the damaging roll are distinct projectiles.
+            launch_ticks = math.ceil(c['launch_range'] / c['launch_speed'] / DT)
+            self.logs.append(dict(team=team, x=x, y=y, dy=direction, start=self.tick_n + launch_ticks,
+                                  left=c['range'], speed=c['speed'],
                                   hw=c['radius'], hd=c['radius_y'], dmg=dmg, ctp=c['ctp'],
                                   push=c['push'], hit=set()))
 
     # ------------------------------------------------------------------ combat helpers
     def _gap(self, a, b):
         d = math.hypot(a.x - b.x, a.y - b.y)
+        # Fixed-point splash shots aim at the target's center. Keep the
+        # building footprint for structures and edge reach for contact hits.
+        if a.uid in FIXED_AIM_UNITS and not b.is_building:
+            return d
         return d - (a.r + b.r if self.knobs.range_edge_to_edge else 0)
 
     def _can_hit(self, a, b):
@@ -316,7 +331,7 @@ class Game:
             self.projectiles.append(Projectile(
                 x=a.x, y=a.y, target=t, tx=t.x, ty=t.y, speed=u['ps'], dmg=dmg, splash=u['spl'],
                 team=a.team, air=u['air'], gnd=u['gnd'], ctp=u['ctp'], freeze=u['frz'], push=0,
-                homing=a.uid not in ('Princess', 'Firecracker'),
+                homing=a.uid not in FIXED_AIM_UNITS,
                 kind='Firecracker' if a.uid == 'Firecracker' else 'unit', src_id=a.id))
             if a.uid == 'Firecracker':
                 angle = math.atan2(t.y - a.y, t.x - a.x)
@@ -332,6 +347,12 @@ class Game:
                 t.frozen = max(t.frozen, u['frz'])
 
     # ------------------------------------------------------------------ movement
+    def _bridge_x(self, a, bx):
+        # Hold the approaching lane within the walkable width of the bridge.
+        clearance = max(0.0, BRIDGE_HALF - a.r)
+        offset = a.x - bx + a.jit * self.knobs.bridge_jitter
+        return bx + max(-clearance, min(clearance, offset))
+
     def _waypoint(self, a, tx, ty):
         if a.fly:
             return tx, ty
@@ -344,13 +365,13 @@ class Game:
                 if st == 'r' and abs(tx - bx) <= BRIDGE_HALF:
                     return tx, ty
                 ty = RIVER_LO - 0.6 if st == 'b' else RIVER_HI + 0.6
-                return bx + a.jit * self.knobs.bridge_jitter, ty
+                return self._bridge_x(a, bx), ty
             near, far = (RIVER_LO, RIVER_HI) if sa == 'b' else (RIVER_HI, RIVER_LO)
             bx = min(BRIDGES, key=lambda b: math.hypot(a.x-b, a.y-near)
                      + math.hypot(tx-b, ty-far))
             direction = 1 if sa == 'b' else -1
-            tx = bx + a.jit * self.knobs.bridge_jitter
-            ty = near - direction * 0.4 if abs(a.x-bx) > BRIDGE_HALF-0.25 else far + direction * 0.6
+            tx = self._bridge_x(a, bx)
+            ty = near + direction * 0.5 if abs(a.x-bx) > BRIDGE_HALF-0.25 else far + direction * 0.6
         return self._avoid_buildings(a, tx, ty)
 
     def _avoid_buildings(self, a, tx, ty):
@@ -393,8 +414,11 @@ class Game:
             if not self._can_hit(a, candidate):
                 continue
             gap = self._gap(a, candidate)
-            if gap <= sight and (gap < distance or (gap == distance and candidate is old)):
-                best, distance = candidate, gap
+            # Use center distance for a building seeker's choice, so the
+            # larger tower footprint doesn't mask a closer defensive building.
+            score = math.hypot(a.x-candidate.x, a.y-candidate.y) if a.u['bo'] else gap
+            if gap <= sight and (score < distance or (score == distance and candidate is old)):
+                best, distance = candidate, score
         if best is None and not a.is_building:
             best = min((b for b in self.entities if b.tower and self._can_hit(a, b)),
                        key=lambda b: math.hypot(a.x - b.x, a.y - b.y), default=None)
@@ -599,6 +623,28 @@ class Game:
                         e.y = RIVER_LO if e.y < 16 else RIVER_HI
 
     # ------------------------------------------------------------------ projectiles and spells
+    def _step_barrages(self):
+        for due, team, y, level in self.barrages:
+            if due > self.tick_n + 1:
+                continue
+            direction = 1 if team == 'blue' else -1
+            centers = [(x, y + direction*7) for x in (1, 5, 9, 13, 17)]
+            centers += [(x, y + direction*2) for x in (3, 7, 11, 15)]
+            c = stats.card('cannon')
+            for e in self.entities:
+                if e.team == team or e.hp <= 0:
+                    continue
+                d, x0, y0 = min((math.hypot(e.x-x, e.y-cy), x, cy) for x, cy in centers)
+                if d > 2 + e.r:
+                    continue
+                table = c['barrage_tower'] if e.tower else c['barrage']
+                self._damage(e, stats.at_level(table, c['rar'], level))
+                if e.m != math.inf:
+                    dx, dy = ((e.x-x0)/d, (e.y-y0)/d) if d else (0, direction)
+                    e.x, e.y = clamp_x(e.x + dx), clamp_y(e.y + dy)
+                    e.walked, e.charging = 0.0, False
+        self.barrages = [b for b in self.barrages if b[0] > self.tick_n + 1]
+
     def _step_spells(self):
         pending = []
         for effect in self.spell_ticks:
@@ -669,6 +715,8 @@ class Game:
         self.projectiles = [p for p in self.projectiles if not p.done]
 
         for lg in self.logs:
+            if self.tick_n < lg['start']:
+                continue
             step = min(lg['speed'] * DT, lg['left'])
             lg['y'] += lg['dy'] * step
             lg['left'] -= step
@@ -714,6 +762,8 @@ class Game:
                 e.deploy = max(0.0, e.deploy - dt)
             elif e.hp > 0:
                 self._think(e)
+        if self.barrages:
+            self._step_barrages()
         if self.spell_ticks:
             self._step_spells()
         self._step_projectiles()

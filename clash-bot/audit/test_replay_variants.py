@@ -1,6 +1,6 @@
 import unittest
 
-from validate_replays import ROOT, TimelineGame, replay, load_cases, mirrored_lanes, resolve_play, stats
+from validate_replays import ROOT, Game, TimelineGame, replay, load_cases, mirrored_lanes, resolve_play, stats
 
 
 class TestVariants(unittest.TestCase):
@@ -47,20 +47,26 @@ class TestOrientation(unittest.TestCase):
 
 
 class TestReplayTimeline(unittest.TestCase):
-    def test_early_verdict_does_not_drop_later_commands_in_diagnostic(self):
-        cases = load_cases(ROOT / 'replay-validation.json')
-        for case in cases:
-            if case['source_row'] not in (15, 33):
-                continue
-            with self.subTest(row=case['source_row']):
+    def test_normal_rules_reach_last_overtime_command(self):
+        cases = {c['source_row']: c for c in load_cases(ROOT / 'replay-validation.json')}
+        for row, count in ((15, 92), (33, 67)):
+            with self.subTest(row=row):
+                case = cases[row]
                 normal = replay(case, True)
-                extended = replay(case, True, follow_timeline=True)
-                self.assertEqual(extended['first_verdict'], normal['first_verdict'])
-                self.assertEqual(extended['actions_applied'], len(case['events']))
-                self.assertEqual(extended['simulated_end_tick'], extended['comparison_tick'])
-                self.assertEqual(extended['actions_after_simulator_end'], 0)
-                self.assertEqual(extended['tower_losses'][:len(normal['tower_losses'])],
-                                 normal['tower_losses'])
+                self.assertEqual(normal['actions_applied'], count)
+                self.assertEqual(normal['actions_after_simulator_end'], 0)
+                last = max(e['replay_tick_20hz'] for e in case['events'])
+                self.assertGreater(normal['first_verdict']['tick'], last)
+
+    def test_diagnostic_only_continues_through_regulation_lead(self):
+        deck = list(stats.cards())[:8]
+        for cls in (Game, TimelineGame):
+            game = cls(deck, deck)
+            game.tick_n = 3599
+            game.crowns['blue'] = 1
+            game.step()
+            self.assertEqual(game.over, cls is Game)
+        self.assertEqual(game.first_verdict['tick'], 3600)
 
     def test_terminal_king_loss_still_stops_timeline(self):
         game = TimelineGame(list(stats.cards())[:8], list(stats.cards())[:8])

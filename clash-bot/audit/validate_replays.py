@@ -41,7 +41,7 @@ def resolve_play(event, deck, catalog, allow_unsupported, infer_cycles=True):
     note = "base approximation"
     if form in ("base", "normal"):
         note = "recorded base"
-    elif original in ("goblin-barrel-ev1", "skeletons-ev1"):
+    elif original in ("goblin-barrel-ev1", "skeletons-ev1", "cannon-ev1"):
         if form in ("evolved", "evolution", "ev1") or key == original:
             evolved, note = True, "recorded evolution"
         elif form == "unknown" and infer_cycles and event.get("card_play_number", 0):
