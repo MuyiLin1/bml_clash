@@ -1,0 +1,6 @@
+-r requirements.txt
+royalegym==0.1.30
+royalesim==0.1.53
+royalelearn==0.5.26
+scipy>=1.11
+torch>=2.2

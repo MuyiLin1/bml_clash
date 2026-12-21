@@ -1,5 +1,14 @@
 # When should the Hog 2.6 bot follow the pro clone?
 
+Choose a starting point.
+
+- **[Research experiments](research/README.md)** run RoyaleSim games, build features, replay alternative moves, train small networks, and compare optimizers in 2 to 16 dimensions. See the [pseudocode](research/ALGORITHMS.md) for the main loops.
+- **The original two-parameter baseline** below runs with NumPy alone in demo mode. Its analytical flow and direct sampler provide a sanity check before training the neural flow.
+
+The two entry points have separate dependencies and reports. Existing checkpoints are read only.
+
+## Original baseline
+
 This experiment compares a frozen reinforcement learning bot (the **actor**) with policies that sometimes choose a move from a frozen imitation bot (the **clone**). The clone learned from replays. Neither model changes its weights here.
 
 The first question is whether following the clone helps more with timing or with choosing a play. The second is how efficiently different search methods can find a good pair of probabilities. A better mixture can improve play even when the optimizer contributes nothing.
