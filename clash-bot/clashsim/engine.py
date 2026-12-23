@@ -482,6 +482,10 @@ class Game:
                 a.in_range = True
                 # Exported load time is prepaid attack time. Sparky starts empty.
                 first = max(0.0, u['hs'] - u['lt'])
+                # An idle tower can start aiming during a visible deployment.
+                # Never shorten a reload or give this credit on a moving target.
+                if a.tower and a.cd <= 1e-9 and t.deploy > 0:
+                    first -= min(first, t.deploy, self.knobs.tower_deploy_aim)
                 a.cd = max(a.cd, first)
             a.cd -= dt
             if a.cd <= 1e-9:

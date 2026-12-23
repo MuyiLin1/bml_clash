@@ -1,9 +1,43 @@
 # Offline physics audit
 
 Run `python physics_audit.py` from this directory. The script writes `physics-audit.json`.
-The original port came from [Clash AI PR #1](https://github.com/avahsueh1/clash-ai/pull/1). The latest comparison below uses bml_clash commit 4485e1c as its baseline. Older sections and the JSON's previous_hp_error field use earlier baselines from the original repository.
+The original port came from [Clash AI PR #1](https://github.com/avahsueh1/clash-ai/pull/1). The latest comparison below uses bml_clash commit 6950da9 as its baseline. Older sections and the JSON's previous_hp_error field use earlier baselines from the original repository.
 
-## Normal gameplay after the overtime fixes
+## Overtime verdicts and playback endpoints
+
+Both replays now match the recorded winner and crown score using the usual victory rules. All 92 and 67 commands still run. Times are seconds on the command clock.
+
+| Row | Previous verdict | Current verdict | Playback endpoint | Raw gap | Estimated live end | Simulation minus estimate |
+|---|---:|---:|---:|---:|---:|---:|
+| 15 | 244.70 | 246.70 | 251.55 | 4.85 | 247.00 | -0.30 |
+| 33 | 205.80 | 207.25 | 211.05 | 3.80 | 206.50 | +0.75 |
+
+### Why the winner changed
+
+On row 15 the far Princess Tower started a full windup as a Goblin Barrel landed, even though it was idle and the Goblin was still deploying. Its arrow arrived after the Goblin dealt 192 damage at 180.50 s. The final blue Rocket then destroyed a tower that should have survived with 154 HP.
+
+An idle tower can now overlap up to 0.50 s of its first windup with an opponent's remaining deployment. This is a fitted approximation. A reload in progress and attacks against already deployed troops keep their previous timing. Set Knobs.tower_deploy_aim to zero to reproduce the previous rule. In the new trace the two tower arrows hit at 179.95 and 180.20 s. Blue's last Rocket leaves 154 HP and red wins by Rocket at 246.70 s. Five of six tower values match. The remaining blue tower has 4,001 HP versus 4,084 recorded. On row 33 the decisive 269 damage lands on a tower with 246 HP remaining. Blue still wins 1-0.
+
+### How the timing estimate works
+
+I inspected train rows 0 through 199 of [IL_Replay](https://huggingface.co/datasets/VanguardX101/IL_Replay), config replays. To reproduce, parse payload_json and group replay.duration.timeline_seconds by final crown score. All 200 durations fall on a 0.05 + 0.50n second grid. Among them, 31 end at 184.55 seconds, all with unequal crowns below three and the latest command at 179.90 seconds. The spike is consistent with regulation at 180 plus 4.55 seconds of playback overhead.
+
+The audit subtracts that estimated offset only for a separate comparison against actual overtime verdicts. The endpoint field does not identify the lethal tick. Applying the regulation offset in overtime is a hypothesis and the residuals are estimates. The engine never waits for a recording to finish. No command, winner or HP value is shifted. Rows that hit the replay cutoff without a verdict get no timing estimate.
+
+### Five-match calibration results
+
+| Row | Previous absolute HP error | Current |
+|---|---:|---:|
+| 15 | 727 | 83 |
+| 25 | 2,998 | 2,998 |
+| 33 | 1,383 | 1,237 |
+| 1365 | 6,839 | 6,936 |
+| 4254 | 9,871 | 9,871 |
+| Total | 21,818 | 21,125 |
+
+Overall error fell 3.2%, with a 97 HP regression on row 1365. Exact scores rose from 1/5 to 2/5. No match reproduced all tower HP. Natural playback applied 222/223 commands, with one unsupported ability. These replays guided the tuning. The clock sample provides no independent verification of combat timings.
+
+## Historical normal gameplay after the overtime fixes (4485e1c to 6950da9)
 
 Both games now remain tied at regulation and reach every recorded command under the normal win rules. No clock or victory condition changed. The simulator still calls the result before the recording ends.
 

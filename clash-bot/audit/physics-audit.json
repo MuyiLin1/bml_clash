@@ -3,7 +3,7 @@
     "applied": 222,
     "after_end": 0,
     "skipped": 1,
-    "hp_error": 21818
+    "hp_error": 21125
   },
   "same_coverage_rows": [
     25,
@@ -12,19 +12,19 @@
     4254
   ],
   "same_coverage_previous_error": 32303,
-  "same_coverage_new_error": 21091,
+  "same_coverage_new_error": 21042,
   "orientation_only_error": 33658,
   "previous_hp_error": 48524,
-  "hp_error": 21818,
-  "hp_error_without_cycle_inference": 22552,
-  "mean_absolute_hp_error": 727.2666666666667,
+  "hp_error": 21125,
+  "hp_error_without_cycle_inference": 22637,
+  "mean_absolute_hp_error": 704.1666666666666,
   "variants": {
     "inferred base": 16,
     "base approximation": 40,
     "inferred evolution": 5
   },
   "partial_replays": 5,
-  "crown_matches": 1,
+  "crown_matches": 2,
   "hp_matches": 0,
   "applied": 222,
   "recorded": 223,
@@ -88,19 +88,19 @@
     {
       "mode": "natural",
       "first_verdict": {
-        "tick": 4894,
-        "winner": "blue",
+        "tick": 4934,
+        "winner": "red",
         "crowns": {
-          "blue": 1,
-          "red": 0
+          "blue": 0,
+          "red": 1
         }
       },
       "tower_losses": [
         {
-          "tick": 4894,
-          "team": "red",
+          "tick": 4934,
+          "team": "blue",
           "tower": "princess",
-          "x": 14.5
+          "x": 3.5
         }
       ],
       "source_row": 15,
@@ -303,7 +303,7 @@
       "actions_applied": 92,
       "recorded_actions": 92,
       "actions_after_simulator_end": 0,
-      "simulated_end_tick": 4894,
+      "simulated_end_tick": 4934,
       "comparison_tick": 5031,
       "simulator_ended": true,
       "expected": {
@@ -326,33 +326,40 @@
       },
       "observed": {
         "team": {
-          "crowns": 1,
-          "hp": {
-            "king": 7728,
-            "princess_left": 4001,
-            "princess_right": 490
-          }
-        },
-        "opponent": {
           "crowns": 0,
           "hp": {
             "king": 7728,
-            "princess_left": 0,
+            "princess_left": 4001,
+            "princess_right": 0
+          }
+        },
+        "opponent": {
+          "crowns": 1,
+          "hp": {
+            "king": 7728,
+            "princess_left": 154,
             "princess_right": 4858
           }
         }
       },
-      "crowns_match": false,
+      "crowns_match": true,
       "tower_hp_match": false,
+      "overtime_timing": {
+        "verdict_seconds": 246.7,
+        "timeline_seconds": 251.55,
+        "raw_gap_seconds": 4.85,
+        "estimated_verdict_seconds": 247.0,
+        "estimated_sim_minus_recorded_seconds": -0.3
+      },
       "hp_delta_sim_minus_recorded": {
         "team": {
           "king": 0,
           "princess_left": -83,
-          "princess_right": 490
+          "princess_right": 0
         },
         "opponent": {
           "king": 0,
-          "princess_left": -154,
+          "princess_left": 0,
           "princess_right": 0
         }
       },
@@ -360,7 +367,7 @@
       "old_actions_applied": 84,
       "old_error": 16221,
       "old_error_corrected_lanes": 1355,
-      "new_error": 727
+      "new_error": 83
     },
     {
       "mode": "natural",
@@ -494,6 +501,7 @@
       },
       "crowns_match": false,
       "tower_hp_match": false,
+      "overtime_timing": null,
       "hp_delta_sim_minus_recorded": {
         "team": {
           "king": 0,
@@ -515,7 +523,7 @@
     {
       "mode": "natural",
       "first_verdict": {
-        "tick": 4116,
+        "tick": 4145,
         "winner": "blue",
         "crowns": {
           "blue": 1,
@@ -524,7 +532,7 @@
       },
       "tower_losses": [
         {
-          "tick": 4116,
+          "tick": 4145,
           "team": "red",
           "tower": "princess",
           "x": 14.5
@@ -709,7 +717,7 @@
       "actions_applied": 67,
       "recorded_actions": 67,
       "actions_after_simulator_end": 0,
-      "simulated_end_tick": 4116,
+      "simulated_end_tick": 4145,
       "comparison_tick": 4221,
       "simulator_ended": true,
       "expected": {
@@ -735,7 +743,7 @@
           "crowns": 1,
           "hp": {
             "king": 7694,
-            "princess_left": 2706,
+            "princess_left": 2368,
             "princess_right": 4552
           }
         },
@@ -743,22 +751,29 @@
           "crowns": 0,
           "hp": {
             "king": 7728,
-            "princess_left": 600,
+            "princess_left": 792,
             "princess_right": 0
           }
         }
       },
       "crowns_match": true,
       "tower_hp_match": false,
+      "overtime_timing": {
+        "verdict_seconds": 207.25,
+        "timeline_seconds": 211.05,
+        "raw_gap_seconds": 3.8,
+        "estimated_verdict_seconds": 206.5,
+        "estimated_sim_minus_recorded_seconds": 0.75
+      },
       "hp_delta_sim_minus_recorded": {
         "team": {
           "king": 332,
-          "princess_left": 892,
+          "princess_left": 554,
           "princess_right": -144
         },
         "opponent": {
           "king": 0,
-          "princess_left": 15,
+          "princess_left": 207,
           "princess_right": 0
         }
       },
@@ -766,7 +781,7 @@
       "old_actions_applied": 67,
       "old_error": 8738,
       "old_error_corrected_lanes": 8738,
-      "new_error": 1383
+      "new_error": 1237
     },
     {
       "source_row": 4089,
@@ -865,7 +880,7 @@
         "opponent": {
           "crowns": 0,
           "hp": {
-            "king": 1981,
+            "king": 2078,
             "princess_left": 0,
             "princess_right": 4858
           }
@@ -873,6 +888,7 @@
       },
       "crowns_match": false,
       "tower_hp_match": false,
+      "overtime_timing": null,
       "hp_delta_sim_minus_recorded": {
         "team": {
           "king": 0,
@@ -880,7 +896,7 @@
           "princess_right": 0
         },
         "opponent": {
-          "king": 1981,
+          "king": 2078,
           "princess_left": 0,
           "princess_right": 4858
         }
@@ -889,7 +905,7 @@
       "old_actions_applied": 11,
       "old_error": 9728,
       "old_error_corrected_lanes": 9728,
-      "new_error": 6839
+      "new_error": 6936
     },
     {
       "mode": "natural",
@@ -990,6 +1006,7 @@
       },
       "crowns_match": false,
       "tower_hp_match": false,
+      "overtime_timing": null,
       "hp_delta_sim_minus_recorded": {
         "team": {
           "king": 7728,

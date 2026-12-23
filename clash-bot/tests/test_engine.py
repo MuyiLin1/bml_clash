@@ -528,6 +528,20 @@ def test_pipeline_can_replay_out_of_hand_without_rotating_cycle():
     assert g.events[-1][1] == 'play'
 
 
+def test_idle_tower_can_aim_during_deployment_without_skipping_reload():
+    for deploy, cooldown, ticks in [(1.0, 0, 6), (0.1, 0, 14), (1.0, 0.6, 16), (0, 0, 16)]:
+        g = new_game()
+        t = tower(g, 'blue', 'princess', True)
+        t.cd = cooldown
+        target = g.spawn('Knight', 'red', 3.5, 11)
+        target.deploy = deploy
+        for _ in range(ticks - 1):
+            g.step()
+            assert not any(p.src_id == t.id for p in g.projectiles)
+        g.step()
+        assert any(p.src_id == t.id for p in g.projectiles)
+
+
 def test_log_launch_precedes_damage():
     g = new_game()
     gob = g.spawn('Goblin', 'red', 9, 18, deploy=False)

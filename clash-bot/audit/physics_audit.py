@@ -12,6 +12,24 @@ def arena():
                 tower_levels={"blue": 16, "red": 16})
 
 
+# IL_Replay train rows 0..199 have a regulation spike at 184.55 s.
+# Estimate the difference between the playback endpoint and a live verdict.
+# This never advances the game or changes which commands are applied.
+PLAYBACK_TAIL_SECONDS = 184.55 - 180
+
+
+def overtime_timing(verdict, timeline_seconds):
+    if not verdict or verdict["tick"] * DT <= 180:
+        return None
+    seconds = verdict["tick"] * DT
+    return dict(verdict_seconds=round(seconds, 2),
+                timeline_seconds=timeline_seconds,
+                raw_gap_seconds=round(timeline_seconds - seconds, 2),
+                estimated_verdict_seconds=round(timeline_seconds - PLAYBACK_TAIL_SECONDS, 2),
+                estimated_sim_minus_recorded_seconds=round(
+                    seconds - timeline_seconds + PLAYBACK_TAIL_SECONDS, 2))
+
+
 def compare(case, infer_cycles=True, *, follow_timeline=False):
     missing = any(case["battle"][s]["players"][0]["tower_card"]["level"] <= 0
                   for s in SIDES)
@@ -19,6 +37,7 @@ def compare(case, infer_cycles=True, *, follow_timeline=False):
         return dict(source_row=case["source_row"], replay_tag=case["replay_tag"],
                     excluded="unknown starting tower level", recorded_actions=len(case["events"]))
     r = replay(case, allow_unsupported=True, infer_cycles=infer_cycles, follow_timeline=follow_timeline)
+    r["overtime_timing"] = overtime_timing(r["first_verdict"], case["duration"]["timeline_seconds"])
     r["hp_delta_sim_minus_recorded"] = {
         s: {k: r["observed"][s]["hp"][k] - r["expected"][s]["hp"][k] for k in TOWERS}
         for s in SIDES}

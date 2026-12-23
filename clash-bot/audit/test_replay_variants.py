@@ -57,6 +57,17 @@ class TestReplayTimeline(unittest.TestCase):
                 self.assertEqual(normal['actions_after_simulator_end'], 0)
                 last = max(e['replay_tick_20hz'] for e in case['events'])
                 self.assertGreater(normal['first_verdict']['tick'], last)
+                self.assertTrue(normal['crowns_match'])
+                if row == 15:
+                    self.assertEqual(normal['observed']['opponent']['hp']['princess_left'], 154)
+
+    def test_timing_estimate_requires_a_real_overtime_verdict(self):
+        from physics_audit import overtime_timing
+        self.assertIsNone(overtime_timing(None, 210))
+        self.assertIsNone(overtime_timing({'tick': 3600}, 184.55))
+        timing = overtime_timing({'tick': 4000}, 204.55)
+        self.assertEqual(timing['raw_gap_seconds'], 4.55)
+        self.assertEqual(timing['estimated_sim_minus_recorded_seconds'], 0)
 
     def test_diagnostic_only_continues_through_regulation_lead(self):
         deck = list(stats.cards())[:8]
