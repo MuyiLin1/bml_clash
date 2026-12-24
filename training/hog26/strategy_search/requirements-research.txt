@@ -4,3 +4,4 @@ royalesim==0.1.53
 royalelearn==0.5.26
 scipy>=1.11
 torch>=2.2
+safetensors>=0.4

@@ -125,6 +125,9 @@ def compare(args, arena):
         return arena.panel(policy(z), args.pairs, args.seed + 1000000).mean(axis=(1, 2))
 
     winners = {"actor": None, "fixed": NEUTRAL}
+    if args.selector_only:
+        # Separate the effect of mixing from the effect of training the selector.
+        winners = {"actor": None, "untrained": NEUTRAL, "trained": NEUTRAL}
     report = {"decks": list(arena.decks), "search": {}, "test": {}}
     for method in args.methods:
         history = search(
@@ -135,7 +138,16 @@ def compare(args, arena):
         print(f"Completed {method}", flush=True)
     # Select every winner before opening the final panel.
     for method, z in winners.items():
-        chooser = (lambda d: 0.0) if z is None else policy(z)
+        if method == "actor":
+
+            def chooser(d):
+                return 0.0
+        elif method == "untrained":
+
+            def chooser(d):
+                return 0.5
+        else:
+            chooser = policy(z)
         results = arena.panel(chooser, args.test_pairs, args.seed + 2000000, final=True)
         if method == "actor":
             baseline = results
@@ -181,7 +193,13 @@ def main():
     p.add_argument("--backward", action="store_true")
     p.add_argument("--explore", type=float, default=0.5)
     p.add_argument("--dim", type=int, choices=[2, 4, 8, 16], default=8)
-    p.add_argument("--methods", nargs="+", choices=METHODS, default=["random", "flow-gd"])
+    methods = p.add_mutually_exclusive_group()
+    methods.add_argument(
+        "--selector-only",
+        action="store_true",
+        help="Compare actor, untrained 50/50 mix and trained selector without strategy search",
+    )
+    methods.add_argument("--methods", nargs="+", choices=METHODS, default=["random", "flow-gd"])
     p.add_argument("--model", type=Path)
     args = p.parse_args()
     if (
@@ -210,6 +228,10 @@ def main():
         >= 100000
     ):
         p.error("Use smaller runs to keep the random seed ranges disjoint.")
+    if args.selector_only:
+        if args.mode != "compare" or not args.model:
+            p.error("--selector-only requires compare and --model")
+        args.methods = []
     if args.mode == "train" and args.model:
         p.error("--model is for compare only")
     torch.set_num_threads(1)

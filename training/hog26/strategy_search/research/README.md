@@ -50,6 +50,19 @@ python -m research compare "${players[@]}" --model experiments/hog/models.pt \
 
 That comparison costs **7,536 games**. The models and decks are external to Git. Each player accepts a RoyaleGym script name or a RoyaleLearn checkpoint directory. For custom decks supply a JSON document matching the team's format, e.g. `{"field":[{"archetype":"cycle","deck":["HogRider","Musketeer","Cannon","IceGolemite","IceSpirits","Skeletons","Fireball","Log"]}]}`. Use unique archetype names. Only the standard 2,305 actions and default observation layout are supported. Run the reference evaluation separately before interpreting scores if package versions or decks change.
 
+## Is the selector itself helping?
+
+Use the same four player paths, deck file and seed as training. The selector-only comparison skips optimization. Use the actor path that actually supplied the training games. For the December pilot this was `../runs/v3/runs/S-batch8k-s0/at/075M`.
+
+```bash
+python -m research compare "${players[@]}" --model experiments/hog/models.pt \
+  --selector-only --test-pairs 2 --seed 42 --out experiments/hog-selector
+```
+
+Read three rows in report.json. Actor always follows the original policy. Untrained flips a fair coin on disagreements. Trained uses the learned selector at the same starting probabilities. Compare trained minus untrained to isolate the effect of training. Compare trained minus actor to check whether the complete intervention beats the original. Same outcomes on the two controls in a few games do not imply the policies agree.
+
+This costs 3 × 2 × decks × test pairs, or 144 games on the twelve-deck panel with two pairs. The default delta and interval columns use the actor as the reference. Two seeds are too few for reliable uncertainty estimates. Keep the test results separate from optimizer selection.
+
 ## File guide
 
 | File | Responsibility |
