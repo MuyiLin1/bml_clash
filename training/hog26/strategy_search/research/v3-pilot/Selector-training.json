@@ -1,0 +1,329 @@
+{
+  "features": {
+    "globals": {
+      "width": 19,
+      "held_out_bce": 0.3941722437739372
+    },
+    "position": {
+      "width": 67,
+      "held_out_bce": 0.312373299151659
+    },
+    "status": {
+      "width": 131,
+      "held_out_bce": 0.27952512353658676
+    },
+    "memory": {
+      "width": 452,
+      "held_out_bce": 0.9384598629549146
+    },
+    "strategic": {
+      "width": 458,
+      "held_out_bce": 0.9854922415688634
+    }
+  },
+  "examples": [
+    {
+      "moves": {
+        "actor": "IceGolemite at (5, 14)",
+        "clone": "Wait"
+      },
+      "deck": "GiantSkeleton",
+      "blue": true,
+      "source_seed": 44,
+      "branch_seed": 200052,
+      "seconds": 15.5,
+      "kind": "timing",
+      "actor": 258,
+      "clone": 0,
+      "scores": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.0
+        ]
+      ],
+      "clone_gain": 0.5
+    },
+    {
+      "moves": {
+        "actor": "HogRider at (16, 14)",
+        "clone": "Wait"
+      },
+      "deck": "Balloon",
+      "blue": false,
+      "source_seed": 45,
+      "branch_seed": 200054,
+      "seconds": 46.5,
+      "kind": "timing",
+      "actor": 845,
+      "clone": 0,
+      "scores": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          0.0,
+          1.0
+        ]
+      ],
+      "clone_gain": 0.5
+    },
+    {
+      "moves": {
+        "actor": "IceGolemite at (2, 14)",
+        "clone": "Log at (5, 14)"
+      },
+      "deck": "HogRider",
+      "blue": true,
+      "source_seed": 42,
+      "branch_seed": 200042,
+      "seconds": 17.0,
+      "kind": "card",
+      "actor": 831,
+      "clone": 1986,
+      "scores": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "clone_gain": 0.0
+    },
+    {
+      "moves": {
+        "actor": "Cannon at (10, 12)",
+        "clone": "Wait"
+      },
+      "deck": "HogRider",
+      "blue": true,
+      "source_seed": 42,
+      "branch_seed": 200044,
+      "seconds": 175.5,
+      "kind": "timing",
+      "actor": 803,
+      "clone": 0,
+      "scores": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "clone_gain": 0.0
+    },
+    {
+      "moves": {
+        "actor": "HogRider at (1, 14)",
+        "clone": "Wait"
+      },
+      "deck": "Golem",
+      "blue": false,
+      "source_seed": 43,
+      "branch_seed": 200046,
+      "seconds": 121.0,
+      "kind": "timing",
+      "actor": 1406,
+      "clone": 0,
+      "scores": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "clone_gain": 0.0
+    },
+    {
+      "moves": {
+        "actor": "Cannon at (12, 9)",
+        "clone": "Wait"
+      },
+      "deck": "Golem",
+      "blue": false,
+      "source_seed": 43,
+      "branch_seed": 200048,
+      "seconds": 186.5,
+      "kind": "timing",
+      "actor": 1327,
+      "clone": 0,
+      "scores": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "clone_gain": 0.0
+    },
+    {
+      "moves": {
+        "actor": "IceSpirits at (1, 10)",
+        "clone": "Wait"
+      },
+      "deck": "GiantSkeleton",
+      "blue": true,
+      "source_seed": 44,
+      "branch_seed": 200050,
+      "seconds": 152.0,
+      "kind": "timing",
+      "actor": 182,
+      "clone": 0,
+      "scores": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "clone_gain": 0.0
+    },
+    {
+      "moves": {
+        "actor": "IceSpirits at (11, 11)",
+        "clone": "IceSpirits at (1, 14)"
+      },
+      "deck": "Balloon",
+      "blue": false,
+      "source_seed": 45,
+      "branch_seed": 200056,
+      "seconds": 185.0,
+      "kind": "tile",
+      "actor": 1938,
+      "clone": 1982,
+      "scores": [
+        [
+          1.0,
+          1.0
+        ],
+        [
+          1.0,
+          1.0
+        ]
+      ],
+      "clone_gain": 0.0
+    }
+  ],
+  "imitation": {
+    "timing_nll": 0.2028132826089859,
+    "card_nll": 1.1457946300506592,
+    "tile_nll": 7.345513343811035,
+    "top10_tile_coverage": 0.2391304347826087,
+    "validation_plays": 92
+  },
+  "segments": [
+    {
+      "start_seconds": 240.0,
+      "games": 1,
+      "mean_target": 1.0
+    },
+    {
+      "start_seconds": 210.0,
+      "games": 1,
+      "mean_target": 0.9987406134605408
+    },
+    {
+      "start_seconds": 180.0,
+      "games": 3,
+      "mean_target": 0.9978516697883606
+    },
+    {
+      "start_seconds": 150.0,
+      "games": 4,
+      "mean_target": 0.9991896152496338
+    },
+    {
+      "start_seconds": 120.0,
+      "games": 4,
+      "mean_target": 0.9986981153488159
+    },
+    {
+      "start_seconds": 90.0,
+      "games": 4,
+      "mean_target": 0.9985493421554565
+    },
+    {
+      "start_seconds": 60.0,
+      "games": 4,
+      "mean_target": 0.9982573390007019
+    },
+    {
+      "start_seconds": 30.0,
+      "games": 4,
+      "mean_target": 0.9980934262275696
+    },
+    {
+      "start_seconds": 0.0,
+      "games": 4,
+      "mean_target": 0.9980860948562622
+    }
+  ],
+  "practice": [
+    {
+      "deck": "Graveyard",
+      "paired_progress": 0.0
+    }
+  ],
+  "interpolation_bce": [
+    0.6931472420692444,
+    0.6960573792457581,
+    0.7073465585708618,
+    0.7296553254127502,
+    0.7637487053871155,
+    0.8107309341430664,
+    0.8714036345481873,
+    0.9455979466438293,
+    1.0321382284164429,
+    1.1291767358779907,
+    1.2346105575561523
+  ],
+  "config": {
+    "mode": "train",
+    "out": "trained",
+    "decks": "runs/field/decks.json",
+    "actor": "runs/v3/runs/S-batch8k-s0/at/075M",
+    "clone": "runs/clone_1000",
+    "field": "runs/field/clone",
+    "ruler": "runs/v2/ruler",
+    "seed": 42,
+    "games": 4,
+    "branches": 2,
+    "repeats": 2,
+    "rounds": 1,
+    "budget": 8,
+    "batch": 2,
+    "pairs": 1,
+    "test_pairs": 2,
+    "patience": 2,
+    "matrix": false,
+    "mirror": true,
+    "natural": false,
+    "backward": true,
+    "explore": 0.5,
+    "dim": 8,
+    "methods": [
+      "random",
+      "flow-gd"
+    ],
+    "model": null
+  }
+}
