@@ -1,0 +1,74 @@
+[
+  {
+    "method": "random",
+    "repeat": 0,
+    "seconds": 1.0632410000544041,
+    "gain": 0.0
+  },
+  {
+    "method": "flow",
+    "repeat": 0,
+    "seconds": 1.0404711670707911,
+    "gain": 0.0
+  },
+  {
+    "method": "flow",
+    "repeat": 1,
+    "seconds": 1.1475223749876022,
+    "gain": 0.0
+  },
+  {
+    "method": "random",
+    "repeat": 1,
+    "seconds": 1.1262444999301806,
+    "gain": 0.0
+  },
+  {
+    "method": "random",
+    "repeat": 2,
+    "seconds": 1.0360928749432787,
+    "gain": 0.0
+  },
+  {
+    "method": "flow",
+    "repeat": 2,
+    "seconds": 1.0341682920698076,
+    "gain": 0.0
+  },
+  {
+    "method": "flow",
+    "repeat": 3,
+    "seconds": 1.016869041020982,
+    "gain": 0.0
+  },
+  {
+    "method": "random",
+    "repeat": 3,
+    "seconds": 0.9964510420104489,
+    "gain": 0.0
+  },
+  {
+    "method": "random",
+    "repeat": 4,
+    "seconds": 2.1537918749963865,
+    "gain": 0.0
+  },
+  {
+    "method": "flow",
+    "repeat": 4,
+    "seconds": 1.5176492920145392,
+    "gain": 0.0
+  },
+  {
+    "method": "flow",
+    "repeat": 5,
+    "seconds": 1.1689560409868136,
+    "gain": 0.0
+  },
+  {
+    "method": "random",
+    "repeat": 5,
+    "seconds": 1.087737958994694,
+    "gain": 0.0
+  }
+]

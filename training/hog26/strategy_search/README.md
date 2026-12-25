@@ -2,6 +2,8 @@
 
 Choose a starting point.
 
+- **[Fine-tune the actual V3 policy](continuation/README.md)** with short self-play windows, replay gradients and flow search. See [the paired pilot](continuation/pilot/README.md) for the results.
+
 - **[Research experiments](research/README.md)** run RoyaleSim games, build features, replay alternative moves, train small networks, and compare optimizers in 2 to 16 dimensions. See the [pseudocode](research/ALGORITHMS.md) for the main loops.
 - **The original two-parameter baseline** below runs with NumPy alone in demo mode. Its analytical flow and direct sampler provide a sanity check before training the neural flow.
 
