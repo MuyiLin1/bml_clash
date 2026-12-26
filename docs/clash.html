@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can we improve on V3? · BruinML</title>
+<style>
+:root{--ink:#162d46;--blue:#165a9a;--line:#d4dfe7;--paper:#fffef9}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:19px/1.62 Georgia,serif}
+main,header,footer{max-width:810px;padding:0 24px;margin:auto}
+header,footer,.chain,h1,h3,h4,nav,figure,button,output{font-family:system-ui,sans-serif}
+header,footer{display:flex;flex-wrap:wrap;justify-content:space-between;padding-block:22px;border-bottom:1px solid var(--line);font-size:15px}
+h1{font-size:clamp(38px,7vw,65px);line-height:1.04;letter-spacing:-.05em;margin:45px 0 20px}
+a{color:var(--blue);text-underline-offset:.18em}a:hover{color:#923b16}
+nav{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px;margin:26px 0 40px}
+h3{font-size:27px;line-height:1.24;letter-spacing:-.025em;margin:44px 0 16px;border-top:1px solid var(--line);padding-top:24px}
+h4,.chain{font-size:16px;color:var(--blue);margin:23px 0 5px}
+figure{margin:25px 0;padding:20px;background:#eaf3fa;border-left:5px solid #f3bc39;font-size:15px}
+figure label{display:grid;grid-template-columns:6em 1fr 4em;gap:10px;align-items:center;margin-top:12px}
+input{width:100%;accent-color:var(--blue)}output{text-align:right;font-variant-numeric:tabular-nums}
+code{font-size:.87em;overflow-wrap:anywhere}footer{border-top:1px solid var(--line);margin-top:50px}
+@media print{figure,nav{display:none}h3,h4{break-after:avoid}}
+</style>
+</head>
+<body>
+<header><strong>BruinML &nbsp; / &nbsp; Research</strong><span>Reinforcement learning · Hog 2.6</span></header>
+<main>
+<h1>Can we improve on V3?</h1>
+<p>Our Hog Rider is ready. The opponent has just spent elixir on the left. Do we attack on the right, defend, or wait half a second? Every experiment below changes how a bot learns to answer that question.</p>
+<nav><a href="#policy">One move</a><a href="#pilot">Evidence</a><a href="#training">Training</a><a href="#compute">Compute</a><a href="#test">Evaluation</a></nav>
+<figure>
+<figcaption><strong>Try a three-action policy</strong><br>Move a score to see how softmax redistributes the probability. The scores are illustrative. Other actions are excluded.</figcaption>
+<label>Wait<input type="range" min="-3" max="3" value="0" step=".1"><output></output></label>
+<label>Hog right<input type="range" min="-3" max="3" value="1" step=".1"><output></output></label>
+<label>Defend<input type="range" min="-3" max="3" value="0" step=".1"><output></output></label>
+</figure>
+<article>
+<div class="chain">Clash Royale · Self-play and policy optimization</div>
+<div><h3 id="policy">What does the bot learn?</h3>
+A player sees the arena, their hand and some evidence about the opponent’s resources. Our bot always uses the same eight-card Hog 2.6 deck. A cheap defense can cycle us back to Hog Rider before the opponent gets their counter back. A move that looks passive now can be the reason the next attack succeeds.</div>
+<div><h4>From the board to one move</h4>
+Muyi’s V3 reads a grid and a vector of game information. Six <a href="https://arxiv.org/abs/1512.03385">residual blocks</a> build 128 features per tile. The actor gives one score to waiting and one to each combination of four hand slots and 576 tiles. That gives 2,305 scores. We exclude illegal moves and exponentiate each remaining score, then divide by the sum. The resulting probabilities are the policy π(a | s). We sample one legal move from it. If waiting, attacking and defending have scores 0, 1 and 0, attacking gets about 58% of the probability. The bot can still defend.</div>
+<div><h4>What the second output means</h4>
+The critic estimates future discounted reward from the current position. Its estimate helps us judge whether a move did better than expected. The training reward includes intermediate changes in the game, so the critic’s number need not equal a win probability. See William’s <a href="https://williamc.me/teaching/bandits-rl/#gae-from-table-network">policy network example</a> and <a href="https://williamc.me/teaching/bandits-rl/#gae-shared-weights">shared weights explanation</a>.</div>
+<div><h3 id="pilot">What happened when we copied strong players?</h3>
+The original V3 scored <strong>86.08% in 1,200 simulator games</strong> against a fixed opponent called the ruler. This describes one benchmark. It says little about playing against a particular human or an unfamiliar opponent.</div>
+<div><h4>First attempt · Choose between two bots</h4>
+We trained a selector to decide when to use a replay-trained clone’s move instead of V3’s. We separated disagreements over when to play from disagreements over the card or tile. Two probabilities can grow into 16 controls using estimated elixir, tower health, pressure, match time and proposed placements. More features give the selector more ways to make a mistake. On 48 matched games, V3 scored 41, a fair mix scored 39 and the trained selector scored 22. Only two of eight sampled training decisions distinguished the alternatives. We kept V3. A clone can encounter unfamiliar positions after its own mistakes, a problem analyzed by <a href="https://proceedings.mlr.press/v15/ross11a.html">Ross, Gordon and Bagnell</a>. We did not run their DAgger algorithm.</div>
+<div><h4>Second attempt · Change the policy itself</h4>
+We froze V3’s board encoder and critic. One gradient favors actions that exceeded expectations in self-play. A second favors recorded actions from matching Hog decks. A visible Hog deck does not establish that the player was the tracked professional. The pilot drew from just five replay groups. We weight waiting and playing equally when both appear, so common waits cannot dominate the imitation signal.</div>
+<div>On a <strong>separate 24-game panel</strong>, V3 and flow both scored 23, random search scored 21 and fixed replay guidance scored 19. The pure self-play proposal changed no weights. Flow changed the weights but reproduced every V3 outcome. Six timed trials on one cached window gave median search times of 1.094 seconds for flow and 1.075 for random. We have no demonstrated speed or strength gain yet.</div>
+<div><h3 id="training">Where can we improve the training loop?</h3>
+<h4>Short windows keep the game going</h4>
+At half a second per decision, 32 steps cover 16 seconds. We collect both seats, then estimate what remains using the critic. At an actual game end the remaining value is zero. For example, an immediate reward of 0.1, current value of 0.4 and next value of 0.5 give a one-step surprise of 0.1 + 0.999 × 0.5 − 0.4 ≈ 0.20. <a href="https://arxiv.org/abs/1506.02438">Generalized advantage estimation</a> combines these surprises over time. Short windows give earlier updates and make the critic’s errors more consequential. See <a href="https://williamc.me/teaching/bandits-rl/#gae">William’s worked example</a>.</div>
+<div><h4>Full self-play training</h4>
+The new direct experiment starts from the matched V3 actor and critic. Both seats play the current policy. Like <a href="https://arxiv.org/abs/1712.01815">AlphaZero</a>, this generates training positions through self-play. We sample actions directly without tree search. We record each chosen move’s old probability. If an advantageous move goes from 10% to 13%, the probability ratio is 1.3. With our clipping setting, the <a href="https://arxiv.org/abs/1707.06347">PPO</a> objective stops rewarding that sample’s increase beyond 1.2. Other samples can still move the weights. Here gradients update the encoder and both heads. This experiment has yet to be scored with V3. See the <a href="https://williamc.me/teaching/bandits-rl/#ppo">PPO notes</a>.</div>
+<div><h4>Where the flow lives</h4>
+In the head-only experiment we search for two numbers, the weights on the self-play and replay gradients. We score candidate pairs on separate games within the training window. We fit a velocity field that moves random points toward promising pairs, then integrate it to suggest further trials. This is our adaptation of <a href="https://arxiv.org/abs/2210.02747">flow matching</a>. The ODE’s time runs from noise to a proposal. The game clock does not advance during that integration. We reject steps that change the action probabilities too much and retain the option to do nothing. Compare with random search at the same proposal budget.</div>
+<div><h3 id="compute">Can a smaller bot learn faster?</h3>
+<h4>Measure redundancy before cutting channels</h4>
+The PCA diagnostic fits directions in V3’s final board features on half the games. On other games we reconstruct those features with fewer directions and ask how often the top legal move changes. A rare emergency defense can matter even if it explains little variance. The probe still runs the full network. See <a href="https://arxiv.org/abs/2006.13347">Principal Component Networks</a> and <a href="https://williamc.me/teaching/neural-networks/#autoenc-linear-autoencoders-do-pca">linear autoencoders and PCA</a>.</div>
+<div><h4>Train a smaller player</h4>
+In the second new experiment, V3 plays both seats. A student with 64 channels and three blocks learns the teacher’s entire legal action distribution and value estimate. We minimize the teacher-to-student KL divergence plus half the squared value error. We then start fresh games with the student and run PPO on its own decisions. Evaluating the student before and after PPO separates the cost of compression from subsequent learning. See <a href="https://arxiv.org/abs/1511.06295">Policy Distillation</a>.</div>
+<div><h4>Two ideas still on the drawing board</h4>
+If the student lacks capacity, a residual branch initialized to contribute zero could add depth while preserving the starting policy. <a href="https://arxiv.org/abs/1511.05641">Net2Net</a> explores function-preserving growth. A separate idea is to predict a few seconds of board changes in a learned model, as motivation from <a href="https://arxiv.org/abs/1912.01603">Dreamer</a>. Standard PPO needs no simulator gradients. Discrete targeting and card choices complicate differentiation, and small prediction errors can make bad moves look good.</div>
+<div><h3 id="test">What would count as a stronger bot?</h3>
+The original research notes ask how to reconstruct positions from video, infer hidden elixir and card cycles, fit movement and collisions, and identify pivotal plays. The current training loop starts from simulator observations. A useful next test would replay a close defense with different opponent responses and small changes to timing. If a strategy only works under one collision model, we should be cautious about transferring it to the live game.</div>
+<div>Compare original V3, full PPO, the distilled student and the student after PPO on the same decks, seeds and seats. Score a draw as half. Count which losses flipped to wins and which wins were lost. Repeat with independent training seeds, reserve unseen opponents for confirmation and include the time spent teaching the student. A faster update is useful only if it helps us reach stronger play within the available GPU hours.</div>
+<div><h4>Run the experiment</h4>
+In <a href="https://github.com/MuyiLin1/bml_clash">the team repository</a>, open <code>training/hog26/strategy_search/continuation/GPU.md</code> for setup, checkpoint requirements and evaluation. Start with the CPU tests. Keep the original V3 export for every comparison.</div>
+</article>
+</main>
+<footer><a href="../training/hog26/strategy_search/continuation/GPU.md">GPU guide</a><a href="overleaf_theory_notes.txt">LaTeX notes</a><a href="../training/hog26/strategy_search/continuation/pilot/README.md">Pilot records</a></footer>
+<script>
+const sliders=[...document.querySelectorAll('input')];
+function showPolicy(){
+ const weights=sliders.map(x=>Math.exp(Number(x.value)));
+ const total=weights.reduce((a,b)=>a+b);
+ sliders.forEach((x,i)=>x.nextElementSibling.value=(100*weights[i]/total).toFixed(1)+'%');
+}
+sliders.forEach(x=>x.oninput=showPolicy);
+showPolicy();
+</script>
+</body>
+</html>

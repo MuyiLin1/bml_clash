@@ -1,5 +1,7 @@
 # Fine-tuning the V3 policy itself
 
+For full-network PPO, a smaller student, PCA and matched evaluation, use the [GPU guide](GPU.md). This page describes the separate head-only control.
+
 Run these scripts from `training/hog26/strategy_search` using Python 3.12 and the packages in `requirements-research.txt`. Keep all player files out of Git.
 
 This experiment starts with the actual weights of Muyi's S-batch8k-s0 export. Its shared board encoder and matching value head stay fixed. Each update changes weights in the pointer policy head. The exported player consumes the original observation and chooses its own legal action. It needs no clone, selector, flow or extra network at play time.

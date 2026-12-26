@@ -45,7 +45,7 @@ class Pool:
             env.close()
 
     @torch.no_grad()
-    def collect(self, model, horizon):
+    def collect(self, model, horizon, *, cache_features=True):
         """Batch both seats, sample actions, step the games, then compute GAE."""
         data, features, logs, actions, values, rewards, done = (
             [],
@@ -82,7 +82,8 @@ class Pool:
                 step_rewards.extend([reward["blue"], reward["red"]])
                 finished.extend([end, end])
             data.extend(rows)
-            features.append(hidden)
+            if cache_features:
+                features.append(hidden)
             logs.append(log)
             actions.append(chosen)
             rewards.append(step_rewards)
@@ -94,7 +95,7 @@ class Pool:
         )
         return (
             batch(data, model.device),
-            torch.cat(features),
+            torch.cat(features) if cache_features else torch.cat(values[:-1]),
             torch.cat(logs),
             torch.cat(actions),
             adv.flatten(),

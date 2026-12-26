@@ -2,6 +2,8 @@
 
 Workspace for the BruinML Clash Royale bot project.
 
+[Read the interactive V3 project page](docs/clash.html) (open locally in a browser) · [Run the GPU comparison](training/hog26/strategy_search/continuation/GPU.md)
+
 ## Repository Layout
 
 | Folder | What it provides | Created by / Source | Status & How we use it |

@@ -62,6 +62,7 @@ class V3:
         config = msgspec.convert(record["net"], cfg.NetConfig)
         if config.separate_trunks or config.autocast_dtype != "float32":
             raise ValueError("Requires shared-trunk float32 V3")
+        self.spec, self.config = spec, config
         self.actor = build_actor(spec, config)
         self.critic = ValueHead(spec, config)
         self.actor.load_state_dict(
