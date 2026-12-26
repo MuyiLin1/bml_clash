@@ -6,7 +6,8 @@ it ("simulator verification", priority #1 in the plan).
 
 | Path | What it is |
 | :--- | :--- |
-| `clashsim/` | The Python simulator (see `clashsim/README.md`). One change: `Game.play(..., enforce=False)` places a card without hand, elixir or tile checks, for re-driving recorded matches. |
+| `clashsim/` | The Python simulator (see `clashsim/README.md`). `Game.play(..., enforce=False)` places a card without hand, elixir or tile checks, for re-driving recorded matches. |
+| [audit/](audit/PHYSICS_AUDIT.md) | Run `python audit/physics_audit.py` from `clash-bot` to compare the simulator with the bundled replay sample. The report separates natural match endings from continued diagnostic playback. |
 | `viewer/` | `index.html` replays simulator logs; `arena_test_bench.html` is the drag-and-drop sandbox. Both open directly in a browser. |
 | `pipeline/download.py` | Downloads VanguardX101/IL_Replay (about 1.9 GB of Parquet). |
 | `pipeline/coverage.py` | Indexes every match and reports which cards clashsim is missing, ranked by how many matches each one unlocks. |

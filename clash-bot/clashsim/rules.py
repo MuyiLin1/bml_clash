@@ -42,8 +42,9 @@ class Knobs:
     push: float = 0.5                   # fraction of an overlap resolved per tick
     mass_weighted: bool = True          # heavier unit gets pushed less
     range_edge_to_edge: bool = True     # attack range measured between collision edges
+    tower_deploy_aim: float = 0.5       # estimated windup overlap with a visible deployment
     king_wake_delay: float = 0.0        # seconds from activation trigger to the king's first shot
-    bridge_jitter: float = 0.6          # spread of units across the bridge width
+    bridge_jitter: float = 0.0          # spread of units across the bridge width
     collision_passes: int = 2
     # Dashes and charges. None means "use the value derived from the game files", which is unverified.
     dash_speed: float | None = None       # MEASURE: Bandit dash speed in tiles/s (files: jump_speed/60 = 8.3)

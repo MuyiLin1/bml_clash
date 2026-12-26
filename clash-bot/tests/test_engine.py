@@ -29,11 +29,11 @@ def tower(g, team, kind, left=None):
 
 
 def test_levels_match_known_values():
-    # Level 11 Knight HP 1766, Hog Rider HP 1696, Fireball damage 689, Log damage 290.
+    # Level 11 Knight HP 1766, Hog Rider HP 1696, Fireball damage 689, Log damage 268.
     assert stats.at_level(stats.unit('Knight')['hp'], 'Common', 11) == 1766
     assert stats.at_level(stats.unit('HogRider')['hp'], 'Rare', 11) == 1696
     assert stats.at_level(stats.card('fireball')['dmg'], 'Rare', 11) == 689
-    assert stats.at_level(stats.card('the-log')['dmg'], 'Legendary', 11) == 290
+    assert stats.at_level(stats.card('the-log')['dmg'], 'Legendary', 11) == 268
 
 
 def test_elixir_regen_and_spend():
@@ -45,6 +45,13 @@ def test_elixir_regen_and_spend():
     ok, why = g.play('blue', key, 9, 8)
     assert ok, why
     assert abs(g.elixir['blue'] - (6 - stats.card(key)['e'])) < 0.05
+
+
+def test_calibrated_tower_hp_respects_each_seat_level():
+    game = new_game(tower_levels={'blue': 11, 'red': 16})
+    assert [entity.hp for entity in game.towers('red')] == [4858, 4858, 7728]
+    assert all(entity.hp == entity.max for entity in game.towers('red'))
+    assert [entity.hp for entity in game.towers('blue')] == [3584, 3584, 6144]
 
 
 def test_cycle_moves_played_card_to_back():
@@ -109,7 +116,7 @@ def test_fireball_reduced_on_towers_and_knocks_back():
     assert g.play('blue', 'fireball', 3.5, 25.0)[0]
     run(g, 3.0)
     dmg = 689
-    assert abs((hp_t - t.hp) - dmg * 0.3) < 1
+    assert hp_t - t.hp == 172
     assert hp_k - knight.hp >= dmg - 1
     assert knight.y < y0 - 0.5, 'knocked back away from the blast centre'
 
@@ -287,6 +294,295 @@ def test_freeze_breaks_charge():
     prince.frozen = 0.5
     g.step()
     assert not prince.charging and prince.walked == 0
+
+
+def test_delayed_death_effects():
+    for parent, ticks in [('GiantSkeleton', 60), ('BombTower', 60), ('SkeletonBalloon', 12), ('Balloon', 60)]:
+        g = new_game()
+        g.entities.clear()
+        source = g.spawn(parent, 'blue', 9, 10, deploy=False)
+        target = g.spawn('Knight', 'red', 10.5, 10, deploy=False)
+        target.frozen = 10
+        source.hp = 0
+        g.step()
+        child = next(e for e in g.entities if e.uid == source.u['ds'])
+        for _ in range(ticks - 1):
+            g.step()
+        assert target.hp == target.max, parent
+        assert child in g.entities and not any(e.uid == 'Skeleton' for e in g.entities)
+        g.step()
+        assert target.hp < target.max and child not in g.entities
+        if parent == 'SkeletonBalloon':
+            assert sum(e.uid == 'Skeleton' for e in g.entities) == 7
+        g.step()
+        assert sum(k == 'death' and d['unit'] == child.uid for _, k, d in g.events) == 1
+
+
+def test_collision_ignores_dead_units():
+    for hp in (0, 1):
+        g = new_game()
+        a = g.spawn('Knight', 'blue', 8, 10, deploy=False)
+        b = g.spawn('Knight', 'red', 8.2, 10, deploy=False)
+        a.frozen = b.frozen = 1
+        b.hp = hp
+        g.step()
+        assert (a.x == 8) == (hp == 0)
+
+
+def test_death_chain_before_scoring():
+    for reverse in (False, True):
+        g = new_game()
+        tower = next(e for e in g.towers('blue') if e.tower == 'princess')
+        tower.hp = 1
+        golem = g.spawn('IceGolemite', 'red', tower.x, tower.y + 2, deploy=False)
+        golem.hp = 0
+        if reverse:
+            g.entities.reverse()
+        g.tick_n = round(g.rules.regulation / 0.05) - 1
+        g.t = g.tick_n * 0.05
+        g.step()
+        assert tower not in g.entities and golem not in g.entities
+        assert g.crowns['red'] == 1 and g.winner == 'red'
+
+
+
+def test_balloon_bomb_position_scaling_and_radius():
+    for level, damage in [(11, 240), (16, 384)]:
+        g = new_game()
+        g.entities.clear()
+        balloon = g.spawn('Balloon', 'blue', 8, 10, level, deploy=False)
+        targets = [g.spawn('Knight', team, x, 10, deploy=False)
+                   for x, team in [(10, 'red'), (13, 'red'), (6, 'blue')]]
+        for e in targets:
+            e.frozen = 10
+        balloon.hp = 0
+        g._resolve_deaths()
+        bomb, = [e for e in g.entities if e.uid == 'BalloonBomb']
+        assert (bomb.x, bomb.y) == (8, 10)
+        run(g, 3.5)
+        assert [e.max - e.hp for e in targets] == [damage, 0, 0]
+
+
+def test_replay_spell_damage():
+    for key, level, amount in [('fireball', 16, 275), ('rocket', 11, 342),
+                               ('lightning', 11, 265), ('earthquake', 11, 147)]:
+        g = new_game()
+        target = tower(g, 'red', 'princess', left=True)
+        g.deploy_recorded('blue', key, target.x, target.y, level)
+        run(g, 6)
+        assert target.max - target.hp == amount, key
+
+
+def test_lightning_priority_and_unique_targets():
+    g = new_game()
+    g.entities.clear()
+    troops = [g.spawn('Knight', 'red', 7+i, 10, deploy=False) for i in range(4)]
+    for i, e in enumerate(troops):
+        e.hp = 1600 + 10*i
+        e.frozen = 5
+    g.deploy_recorded('blue', 'lightning', 9, 10, 11)
+    run(g, 2)
+    assert [e.hp for e in troops] == [1600, 553, 563, 573]
+
+
+def test_earthquake_ground_only_and_freeze():
+    g = new_game()
+    g.entities.clear()
+    air = g.spawn('Balloon', 'red', 8, 10, deploy=False)
+    ground = g.spawn('Knight', 'red', 10, 10, deploy=False)
+    g.deploy_recorded('blue', 'earthquake', 9, 10, 11)
+    run(g, 3)
+    assert air.hp == air.max and ground.max - ground.hp == 243
+    g.deploy_recorded('blue', 'freeze', 9, 10, 11)
+    assert air.frozen == ground.frozen == 4 and air.max - air.hp == 115
+
+
+def test_barrel_and_decoys():
+    for evolved in (False, True):
+        g = new_game()
+        g.entities.clear()
+        g.deploy_recorded('blue', 'goblin-barrel', 4, 12, 16, evolved=evolved)
+        assert not g.entities
+        run(g, 2)
+        assert len([e for e in g.entities if e.uid == 'Goblin' and e.x < 9]) == 3
+        assert sum(e.uid == 'DecoyGoblin' and e.x > 9 for e in g.entities) == 3*evolved
+
+
+def test_evolved_skeleton_cap():
+    g = new_game()
+    g.entities.clear()
+    g.deploy_recorded('blue', 'skeletons', 9, 10, 11, evolved=True)
+    target = g.spawn('Knight', 'red', 10, 10, deploy=False)
+    for _ in range(10):
+        g._fire(g.entities[0], target)
+    assert sum(e.card == 'skeletons-ev1' for e in g.entities) == 8
+
+
+
+def test_preloaded_melee_and_repeat_cadence():
+    for uid, first, period in [('Knight', 10, 24), ('HogRider', 12, 32), ('Berserker', 4, 12)]:
+        g = new_game()
+        g.entities.clear()
+        attacker = g.spawn(uid, 'blue', 9, 10, deploy=False)
+        victim = g.spawn('Cannon', 'red', 9, 11.5, deploy=False)
+        victim.frozen = 20
+        hits = []
+        for _ in range(first + period):
+            hp = victim.hp
+            g.step()
+            if victim.hp < hp:
+                hits.append(g.tick_n)
+        assert hits == [first, first + period], (uid, hits)
+
+
+def test_tower_retargets_on_range_exit_and_reloads_while_idle():
+    g = new_game()
+    t = tower(g, 'blue', 'princess', True)
+    first = g.spawn('Knight', 'red', 3.5, 11, deploy=False)
+    first.frozen = 10
+    run(g, 0.75)
+    assert t.target is first and not g.projectiles
+    g.step()
+    assert any(p.src_id == t.id for p in g.projectiles)
+    first.y = 20
+    second = g.spawn('Knight', 'red', 4, 12, deploy=False)
+    second.frozen = 10
+    g.step()
+    assert t.target is second
+    second.hp = 0
+    run(g, 1)
+    assert t.target is None and t.cd < 1e-9
+
+
+def test_building_only_and_hidden_target_filter():
+    g = new_game()
+    hog = g.spawn('HogRider', 'blue', 9, 12, deploy=False)
+    g.spawn('Knight', 'red', 9, 13, deploy=False)
+    tesla = g.spawn('Tesla', 'red', 9, 14, deploy=False)
+    tesla.hidden = True
+    g._acquire_target(hog)
+    assert hog.target.tower
+    tesla.hidden = False
+    g._acquire_target(hog)
+    assert hog.target is tesla
+
+
+def test_bridge_route_and_staying_on_bridge():
+    g = new_game()
+    a = g.spawn('Knight', 'blue', 14.5, 14, deploy=False)
+    assert g._waypoint(a, 3.5, 29)[0] > 13
+    a.y = 16
+    assert g._waypoint(a, 3.5, 21)[0] > 13
+    assert g._waypoint(a, 14.5, 16.5) == (14.5, 16.5)
+    hog = g.spawn('HogRider', 'blue', 9, 14, deploy=False)
+    assert g._waypoint(hog, 9, 19) == (9, 19)
+
+
+def test_walk_around_friendly_tower_from_either_end():
+    for team, x, y in [('blue', 3.5, 3), ('red', 14.5, 29)]:
+        g = new_game()
+        knight = g.spawn('Knight', team, x, y, deploy=False)
+        run(g, 10)
+        assert abs(knight.y-y) > 7
+
+
+
+def test_projectile_only_defenders_hit_air_and_ground():
+    for uid, damage in [('Princess', 269), ('Firecracker', 510)]:
+        g = new_game()
+        g.entities.clear()
+        attacker = g.spawn(uid, 'blue', 8, 8, 16, deploy=False)
+        target = g.spawn('Balloon', 'red', 8, 12, 16, deploy=False)
+        nearby = g.spawn('Knight', 'red', 8, 13.5, 16, deploy=False)
+        ally = g.spawn('Knight', 'blue', 8, 10, 16, deploy=False)
+        for e in (target, nearby, ally):
+            e.frozen = 10
+        run(g, 2)
+        assert target.max - target.hp == damage, uid
+        assert nearby.hp < nearby.max and ally.hp == ally.max
+        if uid == 'Firecracker':
+            assert attacker.y < 8
+
+
+def test_log_replay_tower_damage_and_barrel_deployment():
+    g = new_game()
+    t = tower(g, 'red', 'princess', True)
+    g.deploy_recorded('blue', 'the-log', t.x, t.y - 4, 16)
+    run(g, 3)
+    assert t.max - t.hp == 56
+    g.entities.clear()
+    g.deploy_recorded('blue', 'goblin-barrel', 9, 5, 16)
+    run(g, 0.3)
+    assert len(g.entities) == 3 and all(e.deploy == 1.1 for e in g.entities)
+
+
+def test_pipeline_can_replay_out_of_hand_without_rotating_cycle():
+    g = new_game()
+    hand = list(g.cycle['blue'].hand)
+    key = next(k for k in XB if k not in hand)
+    g.elixir['blue'] = 0
+    assert not g.play('blue', key, 5, 22)[0]
+    assert g.play('blue', key, 5, 22, enforce=False)[0]
+    assert g.cycle['blue'].hand == hand
+    assert g.elixir['blue'] == -stats.card(key)['e']
+    assert g.events[-1][1] == 'play'
+
+
+def test_idle_tower_can_aim_during_deployment_without_skipping_reload():
+    for deploy, cooldown, ticks in [(1.0, 0, 6), (0.1, 0, 14), (1.0, 0.6, 16), (0, 0, 16)]:
+        g = new_game()
+        t = tower(g, 'blue', 'princess', True)
+        t.cd = cooldown
+        target = g.spawn('Knight', 'red', 3.5, 11)
+        target.deploy = deploy
+        for _ in range(ticks - 1):
+            g.step()
+            assert not any(p.src_id == t.id for p in g.projectiles)
+        g.step()
+        assert any(p.src_id == t.id for p in g.projectiles)
+
+
+def test_log_launch_precedes_damage():
+    g = new_game()
+    gob = g.spawn('Goblin', 'red', 9, 18, deploy=False)
+    gob.frozen = 2
+    g.deploy_recorded('blue', 'the-log', 9, 18, 11)
+    run(g, 0.5)
+    assert gob.hp > 0 and g.logs[0]['y'] == 18
+    g.step()
+    assert gob.hp <= 0
+
+
+def test_evolved_cannon_hits_once_even_between_blasts():
+    g = new_game()
+    targets = [g.spawn(uid, 'red', 7, 17, deploy=False) for uid in ('Knight', 'Balloon')]
+    for e in targets:
+        e.frozen = 5
+    hp = [e.hp for e in targets]
+    g.deploy_recorded('blue', 'cannon', 9, 10, 11, evolved=True)
+    run(g, 0.95)
+    assert [e.hp for e in targets] == hp
+    g.step()
+    assert [v-e.hp for v, e in zip(hp, targets)] == [282, 282]
+    assert not g.barrages
+
+
+def test_building_seeker_prefers_closer_center():
+    g = new_game()
+    hog = g.spawn('HogRider', 'blue', 3.5, 20, deploy=False)
+    cannon = g.spawn('Cannon', 'red', 8.75, 20, deploy=False)
+    assert g._gap(hog, tower(g, 'red', 'princess', True)) < g._gap(hog, cannon)
+    g._acquire_target(hog)
+    assert hog.target is cannon
+
+
+def test_bridge_preserves_lane_and_fixed_aim_measures_to_center():
+    g = new_game()
+    princess = g.spawn('Princess', 'blue', 14.25, 16, deploy=False)
+    knight = g.spawn('Knight', 'red', 14.25, 24, deploy=False)
+    assert g._waypoint(princess, 14.5, 25.5)[0] == princess.x
+    assert g._gap(princess, knight) == 8
+    assert g._gap(knight, princess) < 8
 
 
 if __name__ == '__main__':

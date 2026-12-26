@@ -3,12 +3,12 @@
 Modelled: elixir and the card cycle, deploy rules (own side, pockets, Miner/Goblin Drill anywhere),
 movement with bridges and Hog-style river jumps, sight/range targeting, melee and projectile attacks,
 splash, kamikaze units (Ice Spirit) and freeze, Tesla hiding, building lifetime decay, spawners,
-death damage and death spawns, mass-weighted collisions, Fireball and The Log with knockback and
+death damage and death spawns, mass-weighted collisions, area spells, barrels, Fireball and The Log with knockback and
 reduced crown-tower damage, king-tower activation, crowns, overtime and the tiebreak, Bandit-style
 dashes (immune while dashing), Mega Knight-style leaps (splash and knockback on landing), and
 Prince-style charges (double speed and special damage, broken by freeze or knockback).
 
-Not modelled yet: other spells, inferno ramp-up, evolutions, heroes, champions' abilities (including
+Not modelled yet: other spells, inferno ramp-up, most evolutions, heroes, champions' abilities (including
 the Golden Knight's chain dash), the Fisherman's hook, shields, retarget subtleties and exact
 pathfinding. See README.md.
 """
@@ -23,6 +23,9 @@ from .rules import (BRIDGES, BRIDGE_HALF, DT, H, KING_HALF, KING_POS, PRINCESS_H
 
 TEAMS = ('blue', 'red')
 OTHER = {'blue': 'red', 'red': 'blue'}
+# Measured from the untouched level-16 towers in IL_Replay shard 0, row 4254.
+FIXED_AIM_UNITS = frozenset(('Princess', 'Firecracker'))
+TOWER_HP_BY_LEVEL = {16: {'king': 7728, 'princess': 4858}}
 
 
 def clamp_x(x):
@@ -41,19 +44,23 @@ class Entity:
     __slots__ = ('id', 'uid', 'u', 'team', 'x', 'y', 'hp', 'max', 'dmg', 'ddmg', 'level', 'deploy',
                  'cd', 'in_range', 'target', 'locked', 'tower', 'active', 'wake', 'spawn_t', 'r', 'fly',
                  'm', 'jit', 'frozen', 'hidden', 'hide_timer', 'dead', 'card', 'dash', 'dash_cd',
-                 'immune', 'land', 'walked', 'charging', 'special', 'dash_dmg')
+                 'immune', 'land', 'slow_until', 'walked', 'charging', 'special', 'dash_dmg')
 
     def __init__(self, eid, uid, team, x, y, level, tower=None, deploy=True, card=None):
         u = stats.unit(uid)
         self.id, self.uid, self.u, self.team, self.x, self.y = eid, uid, u, team, x, y
         self.level, self.tower, self.card = level, tower, card
         self.hp = self.max = float(stats.at_level(u['hp'], u['rar'], level))
+        if tower in TOWER_HP_BY_LEVEL.get(level, {}):
+            self.hp = self.max = float(TOWER_HP_BY_LEVEL[level][tower])
         self.dmg = float(stats.at_level(u['dmg'], u['rar'], level))
         self.ddmg = float(stats.at_level(u['dd'], u['rar'], level))
         self.deploy = u['dt'] if deploy else 0.0
-        self.cd, self.in_range, self.target, self.locked = 0.0, False, None, False
+        self.cd = u['hs'] if uid == 'ZapMachine' else 0.0
+        self.in_range, self.target, self.locked = False, None, False
         self.active = tower != 'king'
         self.wake = -1.0
+        self.slow_until = 0
         self.spawn_t = u['spt']
         self.r = KING_HALF if tower == 'king' else PRINCESS_HALF if tower else u['r']
         self.fly = u['fly']
@@ -90,13 +97,16 @@ class Projectile:
 
 
 class Game:
-    def __init__(self, deck_blue, deck_red, level_blue=11, level_red=11, config=None, seed=0):
+    def __init__(self, deck_blue, deck_red, level_blue=11, level_red=11, config=None, seed=0,
+                 *, tower_levels=None):
         self.cfg = config or Config()
         self.rules, self.knobs = self.cfg.rules, self.cfg.knobs
         self.rng = random.Random(seed)
         self.t, self.tick_n, self._next_id = 0.0, 0, 1
         self.entities: list[Entity] = []
         self.projectiles: list[Projectile] = []
+        self.spell_ticks = []
+        self.barrages = []
         self.logs = []             # rolling Log effects
         self.events = []           # (t, kind, payload) for recorders and analysis
         self.level = {'blue': level_blue, 'red': level_red}
@@ -106,15 +116,15 @@ class Game:
         self.crowns = {tm: 0 for tm in TEAMS}
         self.winner = None
         self.over = False
-        self._place_towers()
+        self._place_towers(tower_levels)
 
     # ------------------------------------------------------------------ setup
     def _mirror(self, team, y):
         return y if team == 'blue' else H - y
 
-    def _place_towers(self):
-        lv = self.rules.tower_level
+    def _place_towers(self, tower_levels=None):
         for tm in TEAMS:
+            lv = tower_levels[tm] if tower_levels is not None else self.rules.tower_level
             for x, y in PRINCESS_POS:
                 self._add('PrincessTower', tm, x, self._mirror(tm, y), lv, tower='princess', deploy=False)
             self._add('KingTower', tm, KING_POS[0], self._mirror(tm, KING_POS[1]), lv, tower='king',
@@ -188,40 +198,76 @@ class Game:
             self.cycle[team].play(key)
         lv = self.level[team]
         self.events.append((self.t, 'play', dict(team=team, card=key, x=x, y=y)))
-        if c['type'] == 'spell':
-            self._cast(team, c, x, y, lv)
-        else:
-            self._summon(team, c['u'], c['c'], x, y, lv, key)
-            if c.get('u2') and c.get('c2'):
-                self._summon(team, c['u2'], c['c2'], x, y, lv, key, ring=1.0)
+        self.deploy_recorded(team, key, x, y, lv)
         return True, ''
+
+    def deploy_recorded(self, team, key, x, y, lv, *, evolved=False):
+        """Apply an accepted command without guessing the recorded hand or elixir."""
+        if evolved and key not in ('goblin-barrel', 'skeletons', 'cannon'):
+            raise ValueError(f'Unsupported evolution: {key}')
+        c = stats.card(key)
+        if c['type'] == 'spell':
+            self._cast(team, c, x, y, lv, evolved=evolved)
+        else:
+            if key == 'cannon' and evolved:
+                self.barrages.append((self.tick_n + round(stats.unit('Cannon')['dt']/DT), team, y, lv))
+            tag = key + '-ev1' if evolved else key
+            self._summon(team, c['u'], c['c'], x, y, lv, tag)
+            if c.get('u2') and c.get('c2'):
+                self._summon(team, c['u2'], c['c2'], x, y, lv, tag, ring=1.0)
 
     def _summon(self, team, uid, n, x, y, lv, key, ring=None):
         u = stats.unit(uid)
         rad = ring if ring is not None else max(0.5, u['r'] * 1.4 * math.sqrt(n))
+        # Barrel landings put one goblin on the caster side and two on the flanks.
+        rotation = 0.3
+        if key == 'goblin-barrel':
+            rotation = -math.pi/2 if team == 'blue' else math.pi/2
         for k in range(n):
-            a = 0 if n == 1 else k / n * 2 * math.pi + 0.3
+            a = 0 if n == 1 else k / n * 2 * math.pi + rotation
             d = 0 if n == 1 else rad
-            self._add(uid, team, clamp_x(x + math.cos(a) * d), clamp_y(y + math.sin(a) * d), lv, card=key)
+            unit = self._add(uid, team, clamp_x(x + math.cos(a) * d), clamp_y(y + math.sin(a) * d), lv, card=key)
+            if key == 'goblin-barrel':
+                unit.deploy = 1.1
 
-    def _cast(self, team, c, x, y, lv):
+    def _cast(self, team, c, x, y, lv, *, evolved=False):
         dmg = float(stats.at_level(c['dmg'], c['rar'], lv))
-        if c['kind'] == 'fireball':
+        kind = c['kind']
+        if kind == 'freeze':
+            self._area(team, x, y, c['radius'], dmg, True, True, -70, freeze=4)
+        elif kind in ('lightning', 'earthquake', 'goblin-barrel'):
+            if kind == 'goblin-barrel':
+                distance = math.hypot(x - KING_POS[0], y - self._mirror(team, KING_POS[1]))
+                offsets = [max(1, math.ceil(distance / c['speed'] / DT))]
+            else:
+                offsets = [1, 10, 20] if kind == 'lightning' else [1, 21, 41]
+            hit = set()
+            for ticks in offsets:
+                self.spell_ticks.append((self.tick_n + ticks, kind, team, x, y, lv,
+                                         dmg, c['radius'], hit, evolved))
+        elif kind in ('fireball', 'rocket'):
             king = next((e for e in self.entities if e.tower == 'king' and e.team == team), None)
             sx, sy = (king.x, king.y) if king else (KING_POS[0], self._mirror(team, KING_POS[1]))
             self.projectiles.append(Projectile(
                 x=sx, y=sy, target=None, tx=x, ty=y, speed=c['speed'], dmg=dmg, splash=c['radius'],
                 team=team, air=True, gnd=True, ctp=c['ctp'], freeze=0, push=c['push'], homing=False,
-                kind='fireball', src_id=0))
+                kind=kind, src_id=0))
         elif c['kind'] == 'log':
             direction = 1 if team == 'blue' else -1
-            self.logs.append(dict(team=team, x=x, y=y, dy=direction, left=c['range'], speed=c['speed'],
+            # The airborne launch and the damaging roll are distinct projectiles.
+            launch_ticks = math.ceil(c['launch_range'] / c['launch_speed'] / DT)
+            self.logs.append(dict(team=team, x=x, y=y, dy=direction, start=self.tick_n + launch_ticks,
+                                  left=c['range'], speed=c['speed'],
                                   hw=c['radius'], hd=c['radius_y'], dmg=dmg, ctp=c['ctp'],
                                   push=c['push'], hit=set()))
 
     # ------------------------------------------------------------------ combat helpers
     def _gap(self, a, b):
         d = math.hypot(a.x - b.x, a.y - b.y)
+        # Fixed-point splash shots aim at the target's center. Keep the
+        # building footprint for structures and edge reach for contact hits.
+        if a.uid in FIXED_AIM_UNITS and not b.is_building:
+            return d
         return d - (a.r + b.r if self.knobs.range_edge_to_edge else 0)
 
     def _can_hit(self, a, b):
@@ -242,7 +288,7 @@ class Game:
         if e.tower == 'king' and not e.active and e.wake < 0:
             e.wake = self.knobs.king_wake_delay
 
-    def _area(self, team, cx, cy, radius, dmg, air, gnd, ctp=0, freeze=0.0, push=0.0):
+    def _area(self, team, cx, cy, radius, dmg, air, gnd, ctp=0, freeze=0.0, push=0.0, tower_damage=None):
         for e in self.entities:
             if e.team == team or e.hp <= 0:
                 continue
@@ -250,7 +296,10 @@ class Game:
                 continue
             d = math.hypot(e.x - cx, e.y - cy)
             if d <= radius + e.r:
-                self._damage(e, dmg, ctp)
+                if e.tower and tower_damage is not None:
+                    self._damage(e, tower_damage)
+                else:
+                    self._damage(e, dmg, ctp)
                 if freeze:
                     e.frozen = max(e.frozen, freeze)
                 if push and e.m != math.inf:
@@ -262,6 +311,10 @@ class Game:
         u = a.u
         if a.dmg <= 0:
             return
+        if a.card == 'skeletons-ev1':
+            count = sum(e.team == a.team and e.card == a.card and e.hp > 0 for e in self.entities)
+            if count < 8:
+                self._add('Skeleton', a.team, a.x, a.y, a.level, card=a.card)
         dmg = a.dmg
         if a.charging:
             dmg = a.special or a.dmg
@@ -278,7 +331,12 @@ class Game:
             self.projectiles.append(Projectile(
                 x=a.x, y=a.y, target=t, tx=t.x, ty=t.y, speed=u['ps'], dmg=dmg, splash=u['spl'],
                 team=a.team, air=u['air'], gnd=u['gnd'], ctp=u['ctp'], freeze=u['frz'], push=0,
-                homing=True, kind='unit', src_id=a.id))
+                homing=a.uid not in FIXED_AIM_UNITS,
+                kind='Firecracker' if a.uid == 'Firecracker' else 'unit', src_id=a.id))
+            if a.uid == 'Firecracker':
+                angle = math.atan2(t.y - a.y, t.x - a.x)
+                a.x = clamp_x(a.x - 2 * math.cos(angle))
+                a.y = clamp_y(a.y - 2 * math.sin(angle))
         elif u['spl'] > 0:
             self_centred = u['rng'] < 2
             cx, cy = (a.x, a.y) if self_centred else (t.x, t.y)
@@ -289,19 +347,84 @@ class Game:
                 t.frozen = max(t.frozen, u['frz'])
 
     # ------------------------------------------------------------------ movement
+    def _bridge_x(self, a, bx):
+        # Hold the approaching lane within the walkable width of the bridge.
+        clearance = max(0.0, BRIDGE_HALF - a.r)
+        offset = a.x - bx + a.jit * self.knobs.bridge_jitter
+        return bx + max(-clearance, min(clearance, offset))
+
     def _waypoint(self, a, tx, ty):
-        if a.fly or a.u['jump']:
+        if a.fly:
             return tx, ty
         sa, st = side_of(a.y), side_of(ty)
-        if sa == st and sa != 'r':
+        if not a.u['jump'] and (sa != st or sa == 'r'):
+            # Stay on the current bridge. Otherwise minimize the complete route
+            # to and from the two banks, instead of horizontal travel alone.
+            if sa == 'r':
+                bx = min(BRIDGES, key=lambda b: abs(a.x - b))
+                if st == 'r' and abs(tx - bx) <= BRIDGE_HALF:
+                    return tx, ty
+                ty = RIVER_LO - 0.6 if st == 'b' else RIVER_HI + 0.6
+                return self._bridge_x(a, bx), ty
+            near, far = (RIVER_LO, RIVER_HI) if sa == 'b' else (RIVER_HI, RIVER_LO)
+            bx = min(BRIDGES, key=lambda b: math.hypot(a.x-b, a.y-near)
+                     + math.hypot(tx-b, ty-far))
+            direction = 1 if sa == 'b' else -1
+            tx = self._bridge_x(a, bx)
+            ty = near + direction * 0.5 if abs(a.x-bx) > BRIDGE_HALF-0.25 else far + direction * 0.6
+        return self._avoid_buildings(a, tx, ty)
+
+    def _avoid_buildings(self, a, tx, ty):
+        # Steer along a tangent to the first solid obstacle in the next few
+        # tiles. Collision resolution alone can pin a unit behind its own tower.
+        dx, dy = tx-a.x, ty-a.y
+        length = math.hypot(dx, dy)
+        if length < 1e-9:
             return tx, ty
-        bx = min(BRIDGES, key=lambda b: abs(a.x - b) + abs(b - tx))
-        j = a.jit * self.knobs.bridge_jitter
-        if sa == 'r':
-            return bx + j, (RIVER_LO - 0.6) if st == 'b' else (RIVER_HI + 0.6)
-        if abs(a.x - bx) > BRIDGE_HALF - 0.25:
-            return bx + j, (RIVER_LO - 0.4) if sa == 'b' else (RIVER_HI + 0.4)
-        return bx + j, (RIVER_HI + 0.6) if sa == 'b' else (RIVER_LO - 0.6)
+        ux, uy = dx/length, dy/length
+        closest = min(length, 3.0)
+        waypoint = (tx, ty)
+        for b in self.entities:
+            if not b.is_building or b is a.target or b.hp <= 0:
+                continue
+            x, y = b.x-a.x, b.y-a.y
+            along, lateral = x*ux + y*uy, x*uy - y*ux
+            radius = b.r + a.r + 0.03
+            if not 0 < along < closest or abs(lateral) >= radius:
+                continue
+            closest = along
+            dist = math.hypot(x, y)
+            sine = min(1.0, radius/dist)
+            cosine = math.sqrt(max(0.0, 1 - sine*sine))
+            sign = 1 if lateral > 0 or (lateral == 0 and a.team == 'blue') else -1
+            waypoint = (a.x + (x*cosine - sign*y*sine)/dist,
+                        a.y + (y*cosine + sign*x*sine)/dist)
+        return waypoint
+
+    def _acquire_target(self, a):
+        # Release an invalid lock before scanning, so defenders can switch this tick.
+        sight = a.u['rng'] if a.is_building else a.u['sight']
+        old = a.target
+        if a.locked and old is not None and self._can_hit(a, old):
+            if self._gap(a, old) <= max(sight, a.u['rng']):
+                return
+        a.locked = False
+        best, distance = None, math.inf
+        for candidate in self.entities:
+            if not self._can_hit(a, candidate):
+                continue
+            gap = self._gap(a, candidate)
+            # Use center distance for a building seeker's choice, so the
+            # larger tower footprint doesn't mask a closer defensive building.
+            score = math.hypot(a.x-candidate.x, a.y-candidate.y) if a.u['bo'] else gap
+            if gap <= sight and (score < distance or (score == distance and candidate is old)):
+                best, distance = candidate, score
+        if best is None and not a.is_building:
+            best = min((b for b in self.entities if b.tower and self._can_hit(a, b)),
+                       key=lambda b: math.hypot(a.x - b.x, a.y - b.y), default=None)
+        if best is not old:
+            a.in_range = False
+        a.target = best
 
     def _think(self, a):
         dt, u = DT, a.u
@@ -312,7 +435,9 @@ class Game:
             a.walked, a.charging = 0.0, False
             return
         if a.deploy > 0:
-            a.deploy -= dt
+            a.deploy = max(0.0, a.deploy - dt)
+            if a.deploy < 1e-9:
+                a.deploy = 0.0
             return
         if u['life'] > 0 and not a.tower:
             a.hp -= a.max / u['life'] * dt
@@ -324,24 +449,8 @@ class Game:
                     an = k / u['sn'] * 2 * math.pi
                     self._add(u['sc'], a.team, clamp_x(a.x + math.cos(an) * 0.9),
                               clamp_y(a.y + math.sin(an) * 0.9), a.level)
-        if a.target is not None and (a.target.hp <= 0 or a.target.hidden):
-            a.target, a.locked, a.in_range = None, False, False
-
-        if not a.locked:
-            sight = u['rng'] if (a.tower or a.is_building) else u['sight']
-            best, bd = None, math.inf
-            for b in self.entities:
-                if self._can_hit(a, b):
-                    d = self._gap(a, b)
-                    if d <= sight and d < bd:
-                        best, bd = b, d
-            if best is None and not a.is_building:
-                for b in self.entities:
-                    if b.tower and self._can_hit(a, b):
-                        d = math.hypot(a.x - b.x, a.y - b.y)
-                        if d < bd:
-                            best, bd = b, d
-            a.target = best
+        if a.dash is None:
+            self._acquire_target(a)
 
         if u['hide']:
             self._tesla(a)
@@ -363,6 +472,7 @@ class Game:
             self._start_dash(a, t)
             return
         if t is None:
+            a.cd = max(0.0, a.cd - dt)
             a.in_range = False
             return
         g = self._gap(a, t)
@@ -370,25 +480,31 @@ class Game:
             a.locked = True
             if not a.in_range:
                 a.in_range = True
-                a.cd = max(a.cd, u['lt'])
+                # Exported load time is prepaid attack time. Sparky starts empty.
+                first = max(0.0, u['hs'] - u['lt'])
+                # An idle tower can start aiming during a visible deployment.
+                # Never shorten a reload or give this credit on a moving target.
+                if a.tower and a.cd <= 1e-9 and t.deploy > 0:
+                    first -= min(first, t.deploy, self.knobs.tower_deploy_aim)
+                a.cd = max(a.cd, first)
             a.cd -= dt
-            if a.cd <= 0:
+            if a.cd <= 1e-9:
                 self._fire(a, t)
-                a.cd += u['hs'] or 1.0
+                a.cd = u['hs'] or 1.0
             return
         a.in_range = False
         a.cd = max(0.0, a.cd - dt)
         if a.is_building:
             a.target, a.locked = None, False
             return
-        if a.locked and not t.is_building and g > u['sight']:
-            a.locked = False
         if u['sp'] <= 0:
             return
         wx, wy = self._waypoint(a, t.x, t.y)
         dx, dy = wx - a.x, wy - a.y
         d = math.hypot(dx, dy) or 1.0
         speed = u['sp'] * (u['cmult'] if a.charging else 1.0)
+        if self.tick_n < a.slow_until:
+            speed *= 0.5
         s = min(d, speed * dt)
         a.x += dx / d * s
         a.y += dy / d * s
@@ -469,7 +585,7 @@ class Game:
                 a.hidden, a.hide_timer = True, 0.0
 
     def _collide(self):
-        ents, kn = self.entities, self.knobs
+        ents, kn = [e for e in self.entities if e.hp > 0], self.knobs
         for _ in range(kn.collision_passes):
             for i in range(len(ents)):
                 a = ents[i]
@@ -511,6 +627,58 @@ class Game:
                         e.y = RIVER_LO if e.y < 16 else RIVER_HI
 
     # ------------------------------------------------------------------ projectiles and spells
+    def _step_barrages(self):
+        for due, team, y, level in self.barrages:
+            if due > self.tick_n + 1:
+                continue
+            direction = 1 if team == 'blue' else -1
+            centers = [(x, y + direction*7) for x in (1, 5, 9, 13, 17)]
+            centers += [(x, y + direction*2) for x in (3, 7, 11, 15)]
+            c = stats.card('cannon')
+            for e in self.entities:
+                if e.team == team or e.hp <= 0:
+                    continue
+                d, x0, y0 = min((math.hypot(e.x-x, e.y-cy), x, cy) for x, cy in centers)
+                if d > 2 + e.r:
+                    continue
+                table = c['barrage_tower'] if e.tower else c['barrage']
+                self._damage(e, stats.at_level(table, c['rar'], level))
+                if e.m != math.inf:
+                    dx, dy = ((e.x-x0)/d, (e.y-y0)/d) if d else (0, direction)
+                    e.x, e.y = clamp_x(e.x + dx), clamp_y(e.y + dy)
+                    e.walked, e.charging = 0.0, False
+        self.barrages = [b for b in self.barrages if b[0] > self.tick_n + 1]
+
+    def _step_spells(self):
+        pending = []
+        for effect in self.spell_ticks:
+            due, kind, team, x, y, level, damage, radius, hit, evolved = effect
+            if due > self.tick_n + 1:
+                pending.append(effect)
+                continue
+            if kind == 'goblin-barrel':
+                self._summon(team, 'Goblin', 3, x, y, level, kind, ring=radius)
+                if evolved:
+                    self._summon(team, 'DecoyGoblin', 3, W-x, y, level, kind, ring=radius)
+                continue
+            targets = [e for e in self.entities if e.team != team and e.hp > 0
+                       and math.hypot(e.x-x, e.y-y) <= radius + e.r]
+            if kind == 'lightning':
+                target = max((e for e in targets if e.id not in hit and not e.hidden),
+                             key=lambda e: e.hp, default=None)
+                if target:
+                    hit.add(target.id)
+                    self._damage(target, math.ceil(damage / 4) if target.tower else damage)
+                    target.frozen = max(target.frozen, 0.5)
+            elif kind == 'earthquake':
+                for e in targets:
+                    if e.fly:
+                        continue
+                    factor = 0.6 if e.tower else 3.5 if e.is_building else 1
+                    self._damage(e, round(damage * factor))
+                    e.slow_until = self.tick_n + 21
+        self.spell_ticks = pending
+
     def _step_projectiles(self):
         for p in self.projectiles:
             if p.homing and p.target is not None and p.target.hp > 0:
@@ -521,8 +689,27 @@ class Game:
                 p.x += dx / d * s; p.y += dy / d * s
                 continue
             p.done = True
-            if p.splash > 0:
-                self._area(p.team, p.tx, p.ty, p.splash, p.dmg, p.air, p.gnd, p.ctp, p.freeze, p.push)
+            if p.kind == 'Firecracker':
+                # Five fragments fan out from the impact. Each can hit a given
+                # victim once, including the unit at the point of impact.
+                angle = math.atan2(dy, dx)
+                for offset in (-40, -20, 0, 20, 40):
+                    theta = angle + math.radians(offset)
+                    ux, uy = math.cos(theta), math.sin(theta)
+                    for e in self.entities:
+                        if e.team == p.team or e.hp <= 0:
+                            continue
+                        x, y = e.x-p.tx, e.y-p.ty
+                        dist = min(5.0, max(0.0, x*ux + y*uy))
+                        if math.hypot(x-dist*ux, y-dist*uy) <= e.r + p.splash:
+                            self._damage(e, round(p.dmg/3) if e.tower else p.dmg)
+            elif p.splash > 0:
+                crown = None
+                if p.kind in ('rocket', 'fireball'):
+                    scaled = p.dmg * (100 + p.ctp) / 100
+                    crown = math.ceil(scaled) if p.kind == 'rocket' else math.floor(scaled + 0.5)
+                self._area(p.team, p.tx, p.ty, p.splash, p.dmg, p.air, p.gnd,
+                           p.ctp, p.freeze, p.push, tower_damage=crown)
                 self.events.append((self.t, 'splash', dict(team=p.team, x=p.tx, y=p.ty, r=p.splash,
                                                            kind=p.kind)))
             elif p.target is not None and p.target.hp > 0:
@@ -532,6 +719,8 @@ class Game:
         self.projectiles = [p for p in self.projectiles if not p.done]
 
         for lg in self.logs:
+            if self.tick_n < lg['start']:
+                continue
             step = min(lg['speed'] * DT, lg['left'])
             lg['y'] += lg['dy'] * step
             lg['left'] -= step
@@ -540,7 +729,10 @@ class Game:
                     continue
                 if abs(e.x - lg['x']) <= lg['hw'] + e.r and abs(e.y - lg['y']) <= lg['hd'] + e.r:
                     lg['hit'].add(e.id)
-                    self._damage(e, lg['dmg'], lg['ctp'])
+                    damage = lg['dmg']
+                    if e.tower:
+                        damage = round(damage * (100 + lg['ctp']) / 100)
+                    self._damage(e, damage)
                     if e.m != math.inf:
                         e.y = clamp_y(e.y + lg['dy'] * lg['push'])
                         e.walked, e.charging = 0.0, False
@@ -569,8 +761,15 @@ class Game:
                 e.wake -= dt
                 if e.wake <= 0:
                     e.active = True
-            if e.hp > 0:
+            # Bombs and drop containers have no HP. Their deploy time is a fuse.
+            if e.max == 0 and e.deploy > 0:
+                e.deploy = max(0.0, e.deploy - dt)
+            elif e.hp > 0:
                 self._think(e)
+        if self.barrages:
+            self._step_barrages()
+        if self.spell_ticks:
+            self._step_spells()
         self._step_projectiles()
         self._collide()
         self._resolve_deaths()
@@ -579,30 +778,42 @@ class Game:
         self._check_end()
 
     def _resolve_deaths(self):
-        for e in list(self.entities):
-            if e.hp > 0 or e.dead:
-                continue
-            e.dead = True
-            u = e.u
-            if e.ddmg and u['ddr']:
-                self._area(e.team, e.x, e.y, u['ddr'], e.ddmg, True, True)
-            if u['ds'] and u['dsc']:
-                for k in range(u['dsc']):
-                    an = k / u['dsc'] * 2 * math.pi + 0.8
-                    self._add(u['ds'], e.team, clamp_x(e.x + math.cos(an) * 0.6),
-                              clamp_y(e.y + math.sin(an) * 0.6), e.level)
-            self.events.append((self.t, 'death', dict(team=e.team, unit=e.uid, x=e.x, y=e.y,
-                                                      tower=e.tower)))
-            if e.tower:
-                foe = OTHER[e.team]
-                if e.tower == 'king':
-                    self.crowns[foe] = 3
-                else:
-                    self.crowns[foe] = min(3, self.crowns[foe] + 1)
-                    king = next((k for k in self.entities if k.tower == 'king' and k.team == e.team), None)
-                    if king and not king.active and king.wake < 0:
-                        king.wake = self.knobs.king_wake_delay
-        self.entities = [e for e in self.entities if not e.dead]
+        # Resolve all damage in each wave before adding any death spawns.
+        # A blast may kill an entity already visited, including a scoring tower.
+        while True:
+            wave = [e for e in self.entities if e.hp <= 0 and
+                    not (e.max == 0 and e.deploy > 1e-9)]
+            if not wave:
+                return
+            for e in wave:
+                e.dead = True
+                if e.ddmg and e.u['ddr']:
+                    self._area(e.team, e.x, e.y, e.u['ddr'], e.ddmg, True, True)
+            for e in wave:
+                self._on_death(e)
+            self.entities = [e for e in self.entities if not e.dead]
+
+    def _on_death(self, e):
+        u = e.u
+        if u['ds'] and u['dsc']:
+            for k in range(u['dsc']):
+                if u['ds'] == 'BalloonBomb':
+                    self._add('BalloonBomb', e.team, e.x, e.y, e.level)
+                    continue
+                an = k / u['dsc'] * 2 * math.pi + 0.8
+                self._add(u['ds'], e.team, clamp_x(e.x + math.cos(an) * 0.6),
+                          clamp_y(e.y + math.sin(an) * 0.6), e.level)
+        self.events.append((self.t, 'death', dict(team=e.team, unit=e.uid, x=e.x, y=e.y,
+                                                  tower=e.tower)))
+        if e.tower:
+            foe = OTHER[e.team]
+            if e.tower == 'king':
+                self.crowns[foe] = 3
+            else:
+                self.crowns[foe] = min(3, self.crowns[foe] + 1)
+                king = next((k for k in self.entities if k.tower == 'king' and k.team == e.team), None)
+                if king and not king.active and king.wake < 0:
+                    king.wake = self.knobs.king_wake_delay
 
     def _check_end(self):
         r, cb, cr = self.rules, self.crowns['blue'], self.crowns['red']
