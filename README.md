@@ -2,7 +2,9 @@
 
 Workspace for the BruinML Clash Royale bot project.
 
-[Read the interactive V3 project page](docs/clash.html) (open locally in a browser) · [Run the GPU comparison](training/hog26/strategy_search/continuation/GPU.md)
+**New to the team? [Start with one Hog Rider decision](docs/learn-clash.md).** Learn what an MDP is, how the bot chooses a move and how we check whether training helped. Each chapter links to the code.
+
+[Interactive policy demo](docs/clash.html) (download and open in a browser) · [Run the GPU comparison](training/hog26/strategy_search/continuation/GPU.md)
 
 ## Repository Layout
 
